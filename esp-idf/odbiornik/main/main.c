@@ -6,8 +6,12 @@
 //   [CSI_RECEIVER] ...      (logi i statystyka co 2 s)
 //
 // Poprawa jakosci danych wzgledem wersji Arduino:
-// - AGC zablokowane: po GAIN_CALIB_PACKETS pakietach od nadajnika liczona jest
-//   linia bazowa wzmocnienia (AGC + FFT) i wzmocnienie zostaje na niej wymuszone,
+// - blokada AGC (tylko ESP32-S3/C3/C5/C6/C61): po GAIN_CALIB_PACKETS pakietach
+//   od nadajnika liczona jest linia bazowa wzmocnienia (AGC + FFT) i wzmocnienie
+//   zostaje na niej wymuszone. Klasyczne ESP32 tego nie ma - komponent
+//   esp_csi_gain_ctrl dostarcza dla niego pusta biblioteke, a uklad nie podaje
+//   wzmocnienia w rx_ctrl. Tam skale pakietu wyrownuje normalizacja w Pythonie
+//   (filtr agc_normalization), a STAT pokazuje zakres RSSI,
 // - tylko nasze pakiety: MAC nadajnika + znacznik w tresci + HT20 bez bledow,
 //   wiec wszystkie ramki maja ta sama dlugosc i uklad podnosnych,
 // - pierwsze 4 bajty bufora CSI (na ESP32 nieprawidlowe, first_word_invalid)
@@ -40,7 +44,15 @@
 // ---------------- Ustawienia ----------------
 // 1 = zablokuj AGC na linii bazowej (zalecane), 0 = AGC automatyczne
 // (wtedy w STAT widac, jak bardzo skacze wzmocnienie).
+// Dziala tylko na ukladach, dla ktorych komponent ma implementacje
+// (WIFI_CSI_PHY_GAIN_ENABLE z esp_csi_gain_ctrl.h); na ESP32 jest ignorowane.
 #define FORCE_GAIN 1
+
+#if defined(WIFI_CSI_PHY_GAIN_ENABLE)
+#define GAIN_CTRL 1
+#else
+#define GAIN_CTRL 0
+#endif
 // Ile pakietow od nadajnika zbierac do linii bazowej wzmocnienia. Przy 10/s
 // to 5 s - konczy sie przed kalibracja w Pythonie (10 s opoznienia).
 // W tym czasie nikt nie powinien stac miedzy plytkami.
@@ -66,12 +78,15 @@ static volatile uint32_t s_cnt_matched;   // nasze, przyjete
 static volatile uint32_t s_cnt_rejected;  // od nadajnika, ale zly typ/blad/dlugosc
 static volatile uint32_t s_cnt_lost;      // luki w numerach kolejnych
 static volatile uint32_t s_cnt_dropped;   // pelna kolejka (port szeregowy nie nadaza)
+static volatile int8_t s_rssi_min = 127, s_rssi_max = -128;  // zakres od ostatniego STAT
+#if GAIN_CTRL
 static volatile uint8_t s_last_agc;
 static volatile int8_t s_last_fft;
 static volatile uint8_t s_agc_min = 255, s_agc_max = 0;  // zakres od ostatniego STAT
 static volatile bool s_gain_locked;
 static uint8_t s_base_agc;
 static int8_t s_base_fft;
+#endif
 
 static bool payload_seq(const wifi_csi_info_t *info, uint32_t *seq) {
     // Szukamy znacznika w tresci ramki zamiast polegac na stalym przesunieciu
@@ -89,6 +104,9 @@ static bool payload_seq(const wifi_csi_info_t *info, uint32_t *seq) {
 }
 
 static void handle_gain(const wifi_pkt_rx_ctrl_t *rx_ctrl) {
+    if (rx_ctrl->rssi < s_rssi_min) s_rssi_min = rx_ctrl->rssi;
+    if (rx_ctrl->rssi > s_rssi_max) s_rssi_max = rx_ctrl->rssi;
+#if GAIN_CTRL
     static uint32_t recorded;
     uint8_t agc;
     int8_t fft;
@@ -106,6 +124,7 @@ static void handle_gain(const wifi_pkt_rx_ctrl_t *rx_ctrl) {
         esp_csi_gain_ctrl_set_rx_force_gain(s_base_agc, s_base_fft) == ESP_OK) {
         s_gain_locked = true;
     }
+#endif
 }
 
 static void csi_rx_cb(void *ctx, wifi_csi_info_t *info) {
@@ -217,23 +236,38 @@ void app_main(void) {
     csi_init();
     LOGI("Filtr MAC: " MACSTR ", kanal %d, AGC: %s",
          MAC2STR(SENDER_MAC), CSI_WIFI_CHANNEL,
-         FORCE_GAIN ? "blokada po kalibracji wzmocnienia" : "automatyczne");
+         !GAIN_CTRL ? "automatyczne (ten uklad nie obsluguje blokady)"
+         : FORCE_GAIN ? "blokada po kalibracji wzmocnienia" : "automatyczne");
     LOGI("Odbiornik gotowy, dane CSI pojawia sie na porcie szeregowym");
 
+#if GAIN_CTRL
     bool lock_reported = false;
+#endif
+    // Cala linia skladana w buforze i wypisana jednym wywolaniem, zeby nie
+    // przeplotla sie z linia CSI z zadania csi_print.
+    static char stat[256];
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(2000));
-        if (s_gain_locked && !lock_reported) {
-            LOGI("AGC zablokowane: agc=%u fft=%d", s_base_agc, s_base_fft);
-            lock_reported = true;
-        }
-        LOGI("STAT: CSI razem=%lu, od nadajnika=%lu, odrzucone=%lu, zgubione=%lu, "
-             "kolejka_pelna=%lu, agc=%u (zakres %u-%u) fft=%d, blokada=%s",
-             (unsigned long)s_cnt_all, (unsigned long)s_cnt_matched,
-             (unsigned long)s_cnt_rejected, (unsigned long)s_cnt_lost,
-             (unsigned long)s_cnt_dropped, s_last_agc, s_agc_min, s_agc_max,
-             s_last_fft, s_gain_locked ? "TAK" : "NIE");
+        int n = snprintf(stat, sizeof(stat),
+                         "[%s] STAT: CSI razem=%lu, od nadajnika=%lu, odrzucone=%lu, zgubione=%lu, "
+                         "kolejka_pelna=%lu, rssi %d..%d",
+                         TAG, (unsigned long)s_cnt_all, (unsigned long)s_cnt_matched,
+                         (unsigned long)s_cnt_rejected, (unsigned long)s_cnt_lost,
+                         (unsigned long)s_cnt_dropped, s_rssi_min, s_rssi_max);
+        s_rssi_min = 127;
+        s_rssi_max = -128;
+#if GAIN_CTRL
+        n += snprintf(stat + n, sizeof(stat) - n, ", agc=%u (zakres %u-%u) fft=%d, blokada=%s",
+                      s_last_agc, s_agc_min, s_agc_max, s_last_fft,
+                      s_gain_locked ? "TAK" : "NIE");
         s_agc_min = 255;
         s_agc_max = 0;
+        if (s_gain_locked && !lock_reported) {
+            n += snprintf(stat + n, sizeof(stat) - n, "\n[%s] AGC zablokowane: agc=%u fft=%d",
+                          TAG, s_base_agc, s_base_fft);
+            lock_reported = true;
+        }
+#endif
+        printf("%s\n", stat);
     }
 }
