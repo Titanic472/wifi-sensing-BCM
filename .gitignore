@@ -1,3 +1,7 @@
 .venv/
 __pycache__/
 *.py[cod]
+
+# Dane generowane przez analiza_danych.py
+zdarzenia/
+kalibracje/
