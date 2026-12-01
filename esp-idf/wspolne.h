@@ -5,6 +5,16 @@
 
 #include <stdint.h>
 
+#include "esp_idf_version.h"
+
+// Pasmo 20 MHz dla esp_wifi_set_bandwidth(). ESP-IDF 6 usunal stara nazwe
+// WIFI_BW_HT20 (zostala tylko WIFI_BW20), starsze wersje maja tylko stara.
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+#define CSI_WIFI_BW_20MHZ WIFI_BW20
+#else
+#define CSI_WIFI_BW_20MHZ WIFI_BW_HT20
+#endif
+
 // Kanal Wi-Fi (1..13). Wybierz najmniej zajety w pomieszczeniu: w linii STAT
 // odbiornika "razem" >> "od nadajnika" oznacza duzo obcego ruchu na kanale.
 #define CSI_WIFI_CHANNEL 6

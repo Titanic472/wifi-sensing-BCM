@@ -46,7 +46,7 @@ static void wifi_init(void) {
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     ESP_ERROR_CHECK(esp_wifi_set_mac(WIFI_IF_STA, SENDER_MAC));
-    ESP_ERROR_CHECK(esp_wifi_set_bandwidth(WIFI_IF_STA, WIFI_BW_HT20));
+    ESP_ERROR_CHECK(esp_wifi_set_bandwidth(WIFI_IF_STA, CSI_WIFI_BW_20MHZ));
     ESP_ERROR_CHECK(esp_wifi_start());
     // Bez oszczedzania energii: radio nie usypia, pakiety wychodza rowno co okres
     ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
