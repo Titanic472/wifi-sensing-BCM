@@ -8,8 +8,7 @@ Kolejnosc (kazda kolejna warstwa nadpisuje poprzednia):
 4. opcje z linii polecen.
 
 Przy odtwarzaniu nagrania konfiguracja pochodzi z metadanych nagrania
-(klucz "config", a w starych nagraniach "detektor" z polskimi kluczami),
-a nie z plikow, zeby wynik nie zalezal od biezacych ustawien.
+(klucz "config"), a nie z plikow, zeby wynik nie zalezal od biezacych ustawien.
 """
 
 from __future__ import annotations
@@ -254,32 +253,17 @@ def load_config(path=None, overrides=None, use_default_file=True):
     return validate(cfg)
 
 
-# ---------------------------------------------- stare metadane nagran
-
-# Klucze "detektor" zapisywane przez stary DetektorObecnosci
-LEGACY_DETECTOR_KEYS = {
-    "czas_kalibracji_s": "calibration.duration_s",
-    "opoznienie_kalibracji_s": "calibration.delay_s",
-    "okno_s": "detectors.presence.window_s",
-    "margines": "detectors.presence.margin",
-    "percentyl": "detectors.presence.percentile",
-    "potwierdzenia": "detectors.presence.confirmations",
-}
-
+# ------------------------------------------------- metadane nagran
 
 def config_from_metadata(metadata):
     """
-    Konfiguracja, z ktora nagranie powstalo. Podstawa sa wartosci domyslne
-    z dataclass (nie pliki), zeby odtworzenie bylo powtarzalne.
+    Konfiguracja, z ktora nagranie powstalo (klucz "config"). Podstawa sa
+    wartosci domyslne z dataclass (nie pliki), zeby odtworzenie bylo
+    powtarzalne. Bez klucza "config" - wartosci domyslne.
     """
     cfg = Config()
     if isinstance(metadata.get("config"), dict):
         merge_dict(cfg, metadata["config"], strict=False)
-    else:
-        legacy = metadata.get("detektor") or {}
-        for key, path in LEGACY_DETECTOR_KEYS.items():
-            if legacy.get(key) is not None:
-                set_path(cfg, path, legacy[key])
     return cfg
 
 

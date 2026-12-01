@@ -68,15 +68,5 @@ def write_recording(path, entries, metadata=None):
     return path
 
 
-def legacy_metadata(delay_s=2.0, duration_s=20.0, window_s=1.0, margin=1.5,
-                    percentile=99.0, confirmations=3):
-    """Metadane w starym ukladzie (klucz "detektor" z polskimi kluczami)."""
-    return {"detektor": {
-        "czas_kalibracji_s": duration_s, "opoznienie_kalibracji_s": delay_s,
-        "okno_s": window_s, "margines": margin, "percentyl": percentile,
-        "potwierdzenia": confirmations,
-    }}
-
-
 DEFAULT_SEGMENTS = [(0, EMPTY), (28, "OBECNOSC_RUCH"), (40, "OBECNOSC_BEZ_RUCHU"),
                     (52, "OBECNOSC_RUCH"), (60, EMPTY)]

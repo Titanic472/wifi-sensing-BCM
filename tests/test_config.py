@@ -1,4 +1,4 @@
-"""Testy konfiguracji: domyslne wartosci, pliki TOML, nadpisania, stare metadane."""
+"""Testy konfiguracji: domyslne wartosci, pliki TOML, nadpisania, metadane nagran."""
 
 import pytest
 
@@ -57,24 +57,17 @@ def test_bad_config_is_reported(tmp_path, text, message):
         load_config(path)
 
 
-def test_legacy_metadata_is_honoured():
-    meta = {"detektor": {"czas_kalibracji_s": 20.0, "opoznienie_kalibracji_s": 2.0,
-                         "okno_s": 1.5, "margines": 2.0, "percentyl": 95.0,
-                         "potwierdzenia": 4}}
-    cfg = config_from_metadata(meta)
-    assert (cfg.calibration.delay_s, cfg.calibration.duration_s) == (2.0, 20.0)
-    assert cfg.detectors.params["presence"] == {"window_s": 1.5, "margin": 2.0,
-                                                "percentile": 95.0, "confirmations": 4}
+def test_metadata_without_config_gives_defaults():
     assert config_from_metadata({}) == Config()
+    assert config_from_metadata({"opis": "cos", "config": None}) == Config()
 
 
-def test_new_metadata_round_trip():
+def test_metadata_round_trip():
     cfg = Config()
     cfg.calibration.duration_s = 12.5
     cfg.detectors.params["presence"]["margin"] = 1.75
     cfg.simulator.scenario = [[0, "PUSTO"], [5.5, "OBECNOSC_RUCH"]]
-    meta = {"config": cfg.to_dict(), "detektor": {"czas_kalibracji_s": 99.0}}
-    assert config_from_metadata(meta) == cfg   # "config" ma pierwszenstwo
+    assert config_from_metadata({"config": cfg.to_dict()}) == cfg
 
 
 def test_to_dict_has_toml_layout():
