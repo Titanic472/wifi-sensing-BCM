@@ -54,30 +54,36 @@ Całością steruje `Pipeline`. **Kalibracją zarządza potok, a nie detektor.**
 
 ```
 wifi_sensing/
+  __init__.py        wersja pakietu i krótki opis
+  __main__.py        punkt wejścia: python -m wifi_sensing
+  cli.py             opcje linii poleceń i rejestr poleceń (monitor, simulate, evaluate, experiment)
+  app.py             składanie całości: Monitor (na żywo), run_monitor, replay_recording
   model.py           Entry, Frame, Event, komendy (StartCalibration, SetLabel, LoadCalibration),
                      Observation, CalibrationContext, State (Enum)
   config.py          dataclassy konfiguracji, wczytanie TOML, konfiguracja z metadanych nagrania,
                      budowa elementów z rejestru
   formats.py         parser linii CSI, zapis i odczyt nagrań, plik kalibracji (wersja 1 i 2)
-  simulator.py       syntetyczny generator CSI (demo i testy)
   sources.py         SerialSource, RecordingSource, SimulatorSource
+  simulator.py       syntetyczny generator CSI (demo i testy)
   filters.py         interfejs Filter, SubcarrierMask, AgcNormalization, rejestr
+  pipeline.py        źródło → parser → filtry → detektory → szyna, kolejka komend, kalibracja,
+                     migawki dla GUI
+  events.py          EventBus i odbiorcy: konsola, pliki JSON, alarm, znaczniki w nagraniu,
+                     zapis kalibracji, Trace (zapis przebiegu do oceny)
+  gui.py             wykresy na żywo (matplotlib)
   detectors/
+    __init__.py      import rejestruje wszystkie detektory (DETECTORS)
     base.py          interfejs Detector, rejestr
     presence.py      wykrywanie obecności
     fall.py          wykrywanie upadków (domyślnie wyłączone)
-  events.py          EventBus i odbiorcy: konsola, pliki JSON, alarm, znaczniki w nagraniu,
-                     zapis kalibracji, Trace (zapis przebiegu do oceny)
-  pipeline.py        źródło → parser → filtry → detektory → szyna, kolejka komend, kalibracja,
-                     migawki dla GUI
-  app.py             składanie całości: Monitor (na żywo), run_monitor, replay_recording
   evaluation/
+    __init__.py      eksport funkcji oceny
+    replay.py        odtworzenie nagrania do oceny: konfiguracja z nagrania, nadpisania, kalibracja
     metrics.py       dokładność, fałszywe alarmy, opóźnienia, macierz pomyłek
     report.py        wydruk i JSON
     plots.py         wykresy oceny
     experiments.py   przegląd parametrów → tabela do README
-  gui.py             wykresy na żywo (matplotlib)
-  cli.py, __main__.py
+    commands.py      polecenia evaluate i experiment (opcje i wywołanie)
 configs/default.toml
 tests/
   data/              nagrania wzorcowe i oczekiwane wyniki
@@ -127,10 +133,21 @@ Fazy 2A i 2B idą równolegle, bo dotykają rozłącznych plików.
 
 **Do zrobienia na prawdziwym sprzęcie:** dodać do `tests/data/` krótkie prawdziwe nagrania (pusty pokój, wejście i wyjście, stanie bez ruchu). Nagrania syntetyczne sprawdzają tylko, czy refaktor nie zmienił zachowania, a nie czy detektor działa w realnym pokoju.
 
+## Znane ograniczenia i otwarte decyzje
+
+- **Linie CSI.** Linia z nieparzystą liczbą wartości po cichu traci ostatnią wartość, a obcięte linie dają krótkie wektory. Odrzuca je dopiero filtr maski podnośnych (sprawdzenie długości). Naprawa zmienia wyniki w `tests/data/`, więc to decyzja zespołu.
+- **Przejście BEZ_RUCHU → PUSTO.** Przez około 1 s detektor pokazuje `OBECNOSC_RUCH`, bo okno miesza oba profile.
+- **Dryf profilu pustego pokoju.** Profil nie adaptuje się w czasie (temperatura, przestawione meble, drzwi). Ponowną kalibrację wykonuje się ręcznie klawiszem `k`.
+- **Progi.** Progi odchyleń liczone są na tych samych danych, z których powstał profil, więc mogą być zaniżone.
+- **Ocena.** Ocena obecności jest na stałe związana z detektorem obecności. Inne detektory (np. upadki) potrzebują własnych metryk i etykiet.
+- **Wykrywanie upadków.** To heurystyka nagłej zmiany, a nie zwalidowany klasyfikator. W trybie `relative` dała 0 alarmów na domyślnym scenariuszu symulatora. W trybie `absolute` (próg 3.0, jak w oryginale) dała 2 fałszywe alarmy na tym samym scenariuszu, co pokazuje zależność od wzmocnienia. Nie ma prawdziwych danych o upadkach.
+- **Nagrania wzorcowe.** Pliki w `tests/data/` są syntetyczne. Trzeba dodać krótkie prawdziwe nagrania (pusty pokój, wejście i wyjście, stanie bez ruchu).
+- **Rozmiar modułów.** Liczby linii: `pipeline.py` 447, `events.py` 364, `config.py` 314, `cli.py` 251. `pipeline.py` i `events.py` przekraczają wytyczną około 300 linii, a `config.py` jest na granicy. Dzielić, gdy urosną.
+
 ## Status
 
 - [x] Faza 0
 - [x] Faza 1
 - [x] Faza 2A
 - [x] Faza 2B
-- [ ] Faza 3
+- [x] Faza 3
