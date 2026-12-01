@@ -1,0 +1,79 @@
+# Opis przygotowania danych testowych z surowych nagran (przygotuj_dane_testowe.py).
+#
+# Czasy (od_s, do_s, etykiety) sa w sekundach od PIERWSZEGO wpisu zrodlowego
+# nagrania. Wpisy spoza [od_s, do_s) sa wyrzucane:
+#   - poczatek: pierwsze 10 s to wyjscie operatora z pokoju,
+#   - koniec: operator wchodzi zatrzymac nagrywanie.
+#
+# potwierdzone = false: czasy etykiet sa PROPOZYCJA odczytana z sygnalu (RSSI,
+# odchylenie od profilu), a nie zapisem z pomiaru. Popraw je wedlug tego, co
+# dzialo sie w pokoju, ustaw true i uruchom skrypt ponownie.
+
+wyjscie = "nagrania/testowe"
+
+# Kalibracja dla wszystkich nagran testowych: drugie nagranie pustego pokoju.
+# 10-40 s to ten sam przedzial, ktory program kalibrowal na zywo (10 s na
+# wyjscie operatora + 30 s pomiaru); pozniej zaczyna sie powrot operatora.
+[kalibracja]
+nagranie = "nagrania/wajscie_wyjscie_20261201_140632.tsv"
+od_s = 10.0
+do_s = 40.0
+plik = "kalibracja_pusty_pokoj.json"
+
+[[nagranie]]
+plik = "nagrania/wajscie_wyjscie_20261201_140430.tsv"
+nazwa = "pusty_pokoj"
+opis = "pusty pokoj (bez wejscia operatora na poczatku i koncu)"
+od_s = 10.0
+do_s = 92.0
+etykiety = [[10.0, "PUSTO"]]
+potwierdzone = true
+
+[[nagranie]]
+plik = "nagrania/wajscie_wyjscie_20261201_140934.tsv"
+nazwa = "osoba1_ruch"
+opis = "pusty pokoj, osoba 1 wchodzi, po 20 sekundach ruchu wychodzi"
+od_s = 10.0
+do_s = 40.0
+etykiety = [[10.0, "PUSTO"], [15.0, "OBECNOSC_RUCH"], [35.0, "PUSTO"]]
+potwierdzone = false
+
+[[nagranie]]
+plik = "nagrania/wajscie_wyjscie_20261201_141102.tsv"
+nazwa = "osoba2_ruch"
+opis = "pusty pokoj, osoba 2 wchodzi, po 20 sekundach ruchu wychodzi"
+od_s = 10.0
+do_s = 42.0
+etykiety = [[10.0, "PUSTO"], [16.0, "OBECNOSC_RUCH"], [38.0, "PUSTO"]]
+potwierdzone = false
+
+[[nagranie]]
+plik = "nagrania/wajscie_wyjscie_20261201_141327.tsv"
+nazwa = "osoba1_bez_ruchu_na_linii"
+opis = "pusty pokoj, osoba 1 wchodzi, po chwili staje nieruchomo na linii odbiornik-nadajnik i potem wychodzi"
+od_s = 10.0
+do_s = 46.0
+# RSSI spada z -68 do -70 od ok. 27 s i nie wraca do konca nagrania:
+# wyjscia nie widac, wiec nagranie konczy sie na staniu bez ruchu.
+etykiety = [[10.0, "PUSTO"], [15.0, "OBECNOSC_RUCH"], [28.0, "OBECNOSC_BEZ_RUCHU"]]
+potwierdzone = false
+
+[[nagranie]]
+plik = "nagrania/wajscie_wyjscie_20261201_141433.tsv"
+nazwa = "osoba2_bez_ruchu_na_linii"
+opis = "pusty pokoj, osoba 2 wchodzi, po chwili staje nieruchomo na linii odbiornik-nadajnik i potem wychodzi"
+od_s = 10.0
+do_s = 54.0
+etykiety = [[10.0, "PUSTO"], [13.0, "OBECNOSC_RUCH"], [22.0, "OBECNOSC_BEZ_RUCHU"],
+            [35.0, "OBECNOSC_RUCH"], [43.0, "PUSTO"]]
+potwierdzone = false
+
+[[nagranie]]
+plik = "nagrania/wajscie_wyjscie_20261201_141606.tsv"
+nazwa = "osoba1_bez_ruchu_poza_linia"
+opis = "pusty pokoj, osoba 1 wchodzi, po chwili staje nieruchomo w innym miejscu niz przy odbiorniku i potem wychodzi"
+od_s = 10.0
+do_s = 45.0
+etykiety = [[10.0, "PUSTO"], [16.0, "OBECNOSC_RUCH"], [24.0, "OBECNOSC_BEZ_RUCHU"],
+            [30.0, "OBECNOSC_RUCH"], [38.0, "PUSTO"]]
+potwierdzone = false
