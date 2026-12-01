@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07080f">
+<title>Wi-Fi Sensing · panel na żywo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.3' r='.8'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.35' stop-color='%2319d3a2'/%3E%3Cstop offset='1' stop-color='%230b3d46'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='14' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/css/app.css">
+<script type="module" src="/static/js/app.js"></script>
+</head>
+<body data-tone="idle">
+<div class="backdrop" aria-hidden="true">
+  <div class="tone tone-base"></div>
+  <div class="tone tone-idle"></div>
+  <div class="tone tone-empty"></div>
+  <div class="tone tone-motion"></div>
+  <div class="tone tone-static"></div>
+  <div class="tone tone-calib"></div>
+</div>
+
+<div class="app">
+  <header class="topbar glass">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div class="brand-text"><strong>Wi-Fi Sensing</strong><span>panel na żywo</span></div>
+    </div>
+    <div class="chips">
+      <span class="chip" id="source-chip" title="Źródło danych">—</span>
+      <span class="chip chip-rec" id="rec-chip" hidden><i aria-hidden="true"></i>REC · <b id="rec-label">—</b></span>
+      <span class="chip chip-conn" id="conn-chip" data-conn="connecting"><i aria-hidden="true"></i><span id="conn-text">Łączenie…</span></span>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="hero glass" aria-labelledby="state-title">
+      <div class="orb" aria-hidden="true"><span class="orb-ring"></span></div>
+      <div class="hero-text">
+        <p class="eyebrow">Stan pomieszczenia</p>
+        <h1 id="state-title" class="state" aria-live="polite">Łączenie…</h1>
+        <p id="state-sub" class="state-sub">Czekam na dane z backendu</p>
+        <div class="progress" id="calib-progress" hidden><div class="progress-fill" id="calib-fill"></div></div>
+      </div>
+      <div class="meters">
+        <div class="meter meter-motion">
+          <div class="meter-head"><span>Ruch</span><b id="motion-val">—</b></div>
+          <div class="meter-track"><div class="meter-fill" id="motion-fill"></div><span class="meter-thr"></span></div>
+        </div>
+        <div class="meter meter-dev">
+          <div class="meter-head"><span>Odchylenie od pustego pokoju</span><b id="dev-val">—</b></div>
+          <div class="meter-track"><div class="meter-fill" id="dev-fill"></div><span class="meter-thr"></span></div>
+        </div>
+        <p class="meter-note">wartości × próg · kreska = próg</p>
+      </div>
+    </section>
+
+    <section class="card glass glass-solid chart-card" aria-labelledby="chart-title">
+      <header class="card-head">
+        <h2 id="chart-title">Ruch i odchylenie</h2>
+        <div class="legend" aria-hidden="true">
+          <span class="lg lg-motion">Ruch</span>
+          <span class="lg lg-dev">Odchylenie</span>
+          <span class="lg lg-thr">Próg</span>
+        </div>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="chart" role="img" aria-label="Wykres ruchu i odchylenia od pustego pokoju w jednostkach progu"></canvas>
+        <div class="overlay" id="chart-overlay">Czekam na dane…</div>
+      </div>
+    </section>
+
+    <section class="card glass glass-solid spec-card" aria-labelledby="spec-title">
+      <header class="card-head">
+        <h2 id="spec-title">Spektrogram CSI</h2>
+        <span class="card-note">amplituda na podnośną · ostatnie 30 s</span>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="spectrogram" role="img" aria-label="Spektrogram amplitud CSI na podnośnych w czasie"></canvas>
+        <div class="overlay" id="spec-overlay">Czekam na ramki CSI…</div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="side">
+    <section class="controls glass" aria-label="Sterowanie">
+      <button class="btn btn-primary" id="btn-calib" type="button" data-key="k">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 7.75 6M20 4v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Kalibruj</span><kbd>K</kbd>
+      </button>
+      <div class="seg-wrap">
+        <p class="eyebrow" id="seg-label">Prawdziwy stan (etykieta)</p>
+        <div class="segmented" role="radiogroup" aria-labelledby="seg-label" id="labels">
+          <span class="seg-thumb" id="seg-thumb" aria-hidden="true"></span>
+          <button type="button" role="radio" aria-checked="false" data-key="0"><kbd>0</kbd>Pusto</button>
+          <button type="button" role="radio" aria-checked="false" data-key="1"><kbd>1</kbd>Ruch</button>
+          <button type="button" role="radio" aria-checked="false" data-key="2"><kbd>2</kbd>Bez ruchu</button>
+        </div>
+        <p class="hint" id="label-hint">Etykiety zapisują się tylko w nagraniu (<code>--record</code>).</p>
+      </div>
+    </section>
+
+    <section class="telemetry glass" aria-label="Telemetria">
+      <div class="stat"><span>Pakiety/s</span><b id="t-pps">—</b></div>
+      <div class="stat"><span>RSSI</span><b id="t-rssi">—</b><small>dBm</small></div>
+      <div class="stat"><span>Ramki</span><b id="t-frames">—</b></div>
+      <div class="stat"><span>Opóźnienie odbioru</span><b id="t-lag">—</b><small id="t-lag-unit"></small></div>
+    </section>
+
+    <section class="log glass" aria-labelledby="log-title">
+      <header class="card-head">
+        <h2 id="log-title">Zdarzenia</h2>
+        <label class="toggle"><input type="checkbox" id="show-device"><span>logi ESP32</span></label>
+      </header>
+      <ol id="log-list" class="log-list" aria-live="polite" aria-relevant="additions"></ol>
+    </section>
+  </aside>
+</div>
+</body>
+</html>

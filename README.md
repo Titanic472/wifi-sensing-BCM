@@ -207,6 +207,25 @@ Szczegolowy opis architektury: `docs/ARCHITEKTURA.md`.
 - `esp-idf/`: firmware ESP32 (ESP-IDF) nadajnika i odbiornika, opis w `esp-idf/README.md`
 - `kosz/`: nieuzywane pliki
 
+## Panel webowy (frontend)
+
+Szybki panel w przegladarce (styl liquid glass), zamiennik okna wykresow matplotlib. Frontend jest w `frontend/` i korzysta z pakietu `wifi_sensing` jako biblioteki; backend sie nie zmienia, a `python -m wifi_sensing ...` dziala jak dotad. Bez nowych zaleznosci (biblioteka standardowa Pythona + HTML/CSS/JS bez budowania).
+
+```bash
+python -m frontend simulate                     # symulator, otwiera przegladarke
+python -m frontend monitor --port /dev/ttyUSB0  # na zywo z odbiornika (Windows: --port COM3)
+```
+
+Opcje sa takie same jak w `python -m wifi_sensing monitor/simulate` (np. `--record`, `--load-calibration`, `--speed`), a do tego:
+
+- `--http-port PORT`: port panelu (domyslnie 8080)
+- `--http-host ADRES`: domyslnie `127.0.0.1`; `0.0.0.0` udostepnia panel w sieci lokalnej (np. na telefonie)
+- `--no-browser` (albo `--no-gui`): nie otwieraj przegladarki automatycznie
+
+Panel pokazuje stan (PUSTO / RUCH / BEZ RUCHU) i postep kalibracji, wykres ruchu i odchylenia wzgledem progu, przewijany spektrogram CSI z ostatnich 30 s, telemetrie (pakiety/s, RSSI, ramki, opoznienie odbioru) i log zdarzen. Klawisze jak w oknie wykresow: `k` = kalibracja, `0`/`1`/`2` = etykieta pusto / ruch / bez ruchu (sa tez przyciski).
+
+Testy panelu: `python -m pytest -q frontend/tests`.
+
 ## Demo visualiser
 
 A window whose background is white when someone is present (`anybody_here = True`) and black otherwise:
