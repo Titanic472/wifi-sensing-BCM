@@ -13,6 +13,7 @@ import argparse
 import sys
 
 from .config import LABEL_VALUES, Config, ConfigError, load_config, set_path
+from .evaluation.commands import register_evaluate, register_experiment
 from .simulator import parse_scenario
 
 # Opcja -> klucz konfiguracji (None z argparse = nie nadpisuj)
@@ -216,7 +217,7 @@ def register_simulate(subparsers):
 
 
 # Rejestr polecen; kolejne fazy dopisuja tu swoje funkcje register
-COMMANDS = [register_monitor, register_simulate]
+COMMANDS = [register_monitor, register_simulate, register_evaluate, register_experiment]
 
 
 def build_parser(prog=None):

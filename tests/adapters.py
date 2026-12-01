@@ -19,9 +19,7 @@ Kontrakt (nazwy w stylu angielskim, wartosci stanow bez zmian):
     Lab(work_dir, calibration_delay_s, calibration_s)   aplikacja na zywo z udawanym portem
     replay(path) -> dict                        patrz opis przy funkcji
 
-Metryki (summary) liczy jeszcze stary ocena_nagrania.ocen/podsumuj, ale na
-obserwacjach z nowego potoku (Trace). Faza 2A przeniesie ocene do
-wifi_sensing/evaluation/ i wtedy tylko _summary_from_trace sie zmieni.
+Metryki (summary) liczy wifi_sensing.evaluation na obserwacjach z potoku (Trace).
 """
 
 from __future__ import annotations
@@ -32,6 +30,7 @@ import fake_serial
 from wifi_sensing import formats
 from wifi_sensing.app import Monitor, replay_recording
 from wifi_sensing.config import Config
+from wifi_sensing.evaluation import evaluate_trace
 from wifi_sensing.model import LABEL, MARK, RAW, State
 
 STATE_EMPTY = State.EMPTY.value
@@ -112,46 +111,9 @@ def _calibration_dict(cal):
     }
 
 
-def _stats(s):
-    if s is None:
-        return None
-    return {"n": s["n"], "median_s": s["mediana_s"], "mean_s": s["srednia_s"], "max_s": s["max_s"]}
-
-
-def _summary(p):
-    return {
-        "samples": p["probek_ocenianych"],
-        "evaluated_s": p["czas_oceniany_s"],
-        "empty_s": p["czas_pusto_s"],
-        "accuracy_3class": p["dokladnosc_3_klasy"],
-        "accuracy_presence": p["dokladnosc_obecnosc"],
-        "sensitivity": p["czulosc_obecnosc"],
-        "specificity": p["specyficznosc_obecnosc"],
-        "false_alarms": p["falszywe_alarmy"],
-        "false_alarms_per_hour": p["falszywe_alarmy_na_godzine"],
-        "entries": p["wejscia"],
-        "missed_entries": p["pominiete_wejscia"],
-        "detection_delay": _stats(p["opoznienie_wykrycia"]),
-        "exits": p["wyjscia"],
-        "unextinguished_exits": p["niewygaszone_wyjscia"],
-        "clearing_delay": _stats(p["opoznienie_wygaszenia"]),
-        "delay_to_state": {e: _stats(s) for e, s in p["opoznienie_do_stanu"].items()},
-        "unreached_states": dict(p["nieosiagniete_stany"]),
-        "confusion": {e: dict(r) for e, r in p["macierz_pomylek"].items()},
-    }
-
-
 def _summary_from_trace(trace, tolerance_s):
-    """Tymczasowo: stara ocena (ocena_nagrania.ocen) na obserwacjach nowego potoku."""
-    import ocena_nagrania
-
-    odtw = {
-        "probki": trace.samples,
-        "przejscia": trace.transitions,
-        "zmiany_etykiet": trace.label_changes,
-        "wykluczone": trace.calibration_intervals,
-    }
-    return _summary(ocena_nagrania.podsumuj(ocena_nagrania.ocen(odtw, tolerance_s)))
+    """Metryki z wifi_sensing.evaluation (te same klucze co w tests/data/*.expected.json)."""
+    return evaluate_trace(trace, tolerance_s)[1]
 
 
 def replay(path, tolerance_s=3.0):
