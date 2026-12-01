@@ -19,6 +19,31 @@ import numpy as np
 # Najmniej aktywnych podnosnych, przy ktorych kalibracja ma sens
 MIN_ACTIVE_SUBCARRIERS = 4
 
+# Bufor CSI z ESP32 to kolejne pola LTF (LLTF, HT-LTF, ...), kazde po 64
+# podnosne (HT20). Kazde pole ma wlasna skale: w nagraniach stosunek sredniej
+# amplitudy HT-LTF do LLTF przeskakuje miedzy ok. 1.9 a 0.95 z pakietu na
+# pakiet, wiec normalizacja musi dzialac na kazdym polu osobno.
+LTF_SUBCARRIERS = 64
+
+# Pierwsze 4 bajty bufora CSI (podnosne 0 i 1 pierwszego pola) sa na ESP32
+# nieprawidlowe (first_word_invalid). Firmware je zeruje, a maska i tak je
+# pomija, zeby nie zalezec od tego, czy zostaly wyzerowane.
+INVALID_FIRST_SUBCARRIERS = 2
+
+
+def block_sizes(mask):
+    """
+    Liczba aktywnych podnosnych w kazdym polu LTF (bez pustych pol).
+    () = jeden blok: ramka ma jedno pole albo dlugosc nie jest wielokrotnoscia 64.
+    """
+    n = len(mask)
+    if n <= LTF_SUBCARRIERS or n % LTF_SUBCARRIERS:
+        return ()
+    sizes = [int(np.count_nonzero(mask[i:i + LTF_SUBCARRIERS]))
+             for i in range(0, n, LTF_SUBCARRIERS)]
+    sizes = tuple(s for s in sizes if s > 0)
+    return sizes if len(sizes) > 1 else ()
+
 
 class Filter:
     """Interfejs filtra."""
@@ -70,7 +95,11 @@ class SubcarrierMask(Filter):
     ESP32 moze dawac pakiety o roznej dlugosci (zaleznie od typu ramki).
     W kalibracji bierzemy najczestsza dlugosc, a aktywne sa podnosne
     niezerowe w zdecydowanej wiekszosci pakietow (podnosne ochronne i DC sa
-    zawsze zerowe). Ramki o innej dlugosci sa potem odrzucane.
+    zawsze zerowe). Dwie pierwsze podnosne bufora sa zawsze pomijane
+    (INVALID_FIRST_SUBCARRIERS). Ramki o innej dlugosci sa potem odrzucane.
+
+    Ramka po masce niesie `blocks`: ile aktywnych podnosnych przypada na
+    kazde pole LTF, zeby normalizacja mogla dzialac na kazdym polu osobno.
     """
 
     name = "subcarrier_mask"
@@ -79,6 +108,7 @@ class SubcarrierMask(Filter):
         self.active_fraction = float(active_fraction)
         self.length = None
         self.mask = None
+        self.blocks = ()
         self.rejected = 0   # ramki odrzucone przez inna dlugosc
 
     def params(self):
@@ -91,6 +121,7 @@ class SubcarrierMask(Filter):
     def reset(self):
         self.length = None
         self.mask = None
+        self.blocks = ()
         self.rejected = 0
 
     def calibrate(self, frames, ctx):
@@ -105,10 +136,12 @@ class SubcarrierMask(Filter):
                 f"tempo nadawania."
             )
         mask = (A > 0).mean(axis=0) > self.active_fraction
+        mask[:INVALID_FIRST_SUBCARRIERS] = False
         if mask.sum() < MIN_ACTIVE_SUBCARRIERS:
             raise ValueError("Za malo aktywnych podnosnych w danych")
         self.length = int(length)
         self.mask = mask
+        self.blocks = block_sizes(mask)
         self.rejected = 0
         return self.calibration_dict()
 
@@ -119,6 +152,7 @@ class SubcarrierMask(Filter):
             raise ValueError(f"maska ma {mask.size} pozycji, a dlugosc ramki to {length}")
         self.length = length
         self.mask = mask
+        self.blocks = block_sizes(mask)
         self.rejected = 0
 
     def calibration_dict(self):
@@ -129,36 +163,57 @@ class SubcarrierMask(Filter):
     def describe(self):
         if self.mask is None:
             return ""
-        return f"{int(self.mask.sum())} aktywnych podnosnych (dlugosc ramki {self.length})"
+        text = f"{int(self.mask.sum())} aktywnych podnosnych (dlugosc ramki {self.length})"
+        if self.blocks:
+            text += ", pola LTF: " + " + ".join(str(n) for n in self.blocks)
+        return text
 
     def apply(self, frame):
         if len(frame.amplitudes) != self.length:
             self.rejected += 1
             return None
-        return frame.with_amplitudes(np.asarray(frame.amplitudes, dtype=float)[self.mask])
+        return frame.with_amplitudes(np.asarray(frame.amplitudes, dtype=float)[self.mask],
+                                     blocks=self.blocks)
 
 
-def normalize(amplitudes):
+def normalize(amplitudes, blocks=()):
     """
-    Dzieli amplitudy pakietu przez ich srednia; None, gdy srednia <= 0.
+    Dzieli amplitudy kazdego bloku przez srednia tego bloku; None, gdy
+    ktoras srednia <= 0.
 
     ESP32 ma automatyczna regulacje wzmocnienia (AGC), ktora potrafi
-    przeskalowac caly pakiet naraz. Po normalizacji porownujemy ksztalt
-    profilu amplitud, a nie jego bezwzgledna skale.
+    przeskalowac caly pakiet naraz, a pola LTF w jednym pakiecie maja
+    w dodatku rozne, skaczace skale. Po normalizacji porownujemy ksztalt
+    profilu amplitud w kazdym polu, a nie jego bezwzgledna skale.
+
+    Args:
+        amplitudes: amplitudy pakietu
+        blocks: dlugosci kolejnych blokow (Frame.blocks); () albo dlugosci,
+            ktore nie sumuja sie do dlugosci pakietu = jeden blok
     """
-    mean = float(np.mean(amplitudes))
-    if mean <= 0:
+    a = np.asarray(amplitudes, dtype=float)
+    if a.size == 0:
         return None
-    return amplitudes / mean
+    sizes = tuple(blocks) if blocks and sum(blocks) == len(a) else (len(a),)
+    out = np.empty_like(a)
+    start = 0
+    for n in sizes:
+        segment = a[start:start + n]
+        mean = float(np.mean(segment))
+        if not mean > 0:
+            return None
+        out[start:start + n] = segment / mean
+        start += n
+    return out
 
 
 class AgcNormalization(Filter):
-    """Normalizacja AGC: amplitudy pakietu / ich srednia (bez kalibracji)."""
+    """Normalizacja AGC: amplitudy kazdego pola LTF / ich srednia (bez kalibracji)."""
 
     name = "agc_normalization"
 
     def apply(self, frame):
-        normalized = normalize(frame.amplitudes)
+        normalized = normalize(frame.amplitudes, frame.blocks)
         if normalized is None:
             return None
         return frame.with_amplitudes(normalized)

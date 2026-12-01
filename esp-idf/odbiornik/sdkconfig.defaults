@@ -2,7 +2,14 @@ CONFIG_IDF_TARGET="esp32"
 # Bez tego esp_wifi_set_csi* nie dziala
 CONFIG_ESP_WIFI_CSI_ENABLED=y
 CONFIG_FREERTOS_HZ=1000
-# Musi sie zgadzac z serial.baudrate / --baudrate w Pythonie
-CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
+# Konsola na UART0 (piny jak na DevKitC: TX GPIO1, RX GPIO3) z predkoscia 921600.
+# W ESP-IDF 5.x predkosc konsoli mozna zmienic tylko przy "Custom UART";
+# przy domyslnej konsoli linia CONFIG_ESP_CONSOLE_UART_BAUDRATE jest ignorowana.
+# Predkosc musi sie zgadzac z serial.baudrate / --baudrate w Pythonie.
+CONFIG_ESP_CONSOLE_UART_CUSTOM=y
+CONFIG_ESP_CONSOLE_UART_CUSTOM_NUM_0=y
+CONFIG_ESP_CONSOLE_UART_TX_GPIO=1
+CONFIG_ESP_CONSOLE_UART_RX_GPIO=3
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=921600
 # Logi stosu Wi-Fi ("I (123) wifi:...") tylko od poziomu WARN, zeby nie mieszaly sie z danymi
 CONFIG_LOG_DEFAULT_LEVEL_WARN=y

@@ -37,7 +37,7 @@ def list_serial_ports():
 class SerialSource:
     """Linie z odbiornika ESP32 przez port szeregowy."""
 
-    def __init__(self, port, baudrate=115200, timeout=1.0, log=print, silence_warning_s=5.0):
+    def __init__(self, port, baudrate=921600, timeout=1.0, log=print, silence_warning_s=5.0):
         try:
             import serial
         except ImportError as e:

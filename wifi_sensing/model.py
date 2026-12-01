@@ -58,8 +58,8 @@ class Frame:
     """
     Jeden pakiet CSI.
 
-    `amplitudes` zmieniaja filtry (maska podnosnych, normalizacja); reszta
-    pol zostaje taka, jak przyszla z odbiornika.
+    `amplitudes` i `blocks` zmieniaja filtry (maska podnosnych, normalizacja);
+    reszta pol zostaje taka, jak przyszla z odbiornika.
     """
 
     time: float              # czas odebrania (s od 1970)
@@ -67,9 +67,13 @@ class Frame:
     esp_ms: int              # znacznik czasu ESP32 (ms)
     values: np.ndarray       # surowe wartosci int8 z linii
     amplitudes: np.ndarray   # amplituda na podnosna
+    # Dlugosci kolejnych blokow w `amplitudes` (osobne LTF z bufora CSI, np.
+    # LLTF i HT-LTF); () = jeden blok. Ustawia filtr subcarrier_mask.
+    blocks: tuple = ()
 
-    def with_amplitudes(self, amplitudes):
-        return Frame(self.time, self.source, self.esp_ms, self.values, amplitudes)
+    def with_amplitudes(self, amplitudes, blocks=None):
+        return Frame(self.time, self.source, self.esp_ms, self.values, amplitudes,
+                     self.blocks if blocks is None else tuple(blocks))
 
 
 @dataclass

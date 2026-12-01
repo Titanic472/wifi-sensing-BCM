@@ -49,6 +49,56 @@ from .model import (
 # Bledy, ktore oznaczaja "z tych danych nie da sie skalibrowac" (a nie blad programu)
 CALIBRATION_ERRORS = (ValueError, ArithmeticError, IndexError)
 
+# Opoznienie odbioru (patrz ReceiveLag)
+LAG_WARNING_S = 1.0    # od takiego opoznienia ostrzegamy
+LAG_REPEAT_S = 10.0    # co tyle sekund powtarzamy ostrzezenie, dopoki trwa
+
+
+class ReceiveLag:
+    """
+    Pilnuje, czy program nadaza za odbiornikiem.
+
+    Ramka ma dwa czasy: komputera (odczyt linii z portu) i ESP32 (odbior
+    pakietu). Ich roznica jest stala, dopoki program czyta na biezaco. Gdy
+    nie nadaza, linie czekaja w buforze portu i roznica rosnie, a decyzje
+    i etykiety sa przesuniete w czasie wzgledem tego, co dzieje sie w pokoju.
+    Opoznienie to roznica minus najmniejsza roznica od startu ESP32
+    (cofniecie sie czasu ESP32 = restart plytki = nowy punkt odniesienia).
+    """
+
+    def __init__(self, warning_s=LAG_WARNING_S, repeat_s=LAG_REPEAT_S):
+        self.warning_s = float(warning_s)
+        self.repeat_s = float(repeat_s)
+        self.lag_s = 0.0          # biezace opoznienie
+        self.max_lag_s = 0.0      # najwieksze od poczatku przebiegu
+        self._base = None
+        self._last_esp_ms = None
+        self._active = False
+        self._last_warning = None
+
+    def update(self, t, esp_ms):
+        """
+        Czas ramki (s od 1970) i czas ESP32 (ms) -> dane zdarzenia
+        {"lag_s", "active"} albo None. active=True: ostrzezenie (pierwsze albo
+        powtorzone), active=False: opoznienie wrocilo ponizej polowy progu.
+        """
+        offset = t - esp_ms / 1000.0
+        if self._base is None or esp_ms < self._last_esp_ms:
+            self._base = offset
+        self._last_esp_ms = esp_ms
+        self._base = min(self._base, offset)
+        self.lag_s = offset - self._base
+        self.max_lag_s = max(self.max_lag_s, self.lag_s)
+        if self.lag_s > self.warning_s:
+            if not self._active or t - self._last_warning >= self.repeat_s:
+                self._active = True
+                self._last_warning = t
+                return {"lag_s": self.lag_s, "active": True}
+        elif self._active and self.lag_s < self.warning_s / 2:
+            self._active = False
+            return {"lag_s": self.lag_s, "active": False}
+        return None
+
 
 @dataclass
 class _CalibrationRun:
@@ -103,6 +153,7 @@ class Pipeline:
         self.last_rssi = None
         self.last_time = None
         self.n_frames = 0
+        self.lag = ReceiveLag()
         self.recent_frames = deque(maxlen=recent_frames)
         self.calibrated = False
         self.calibration = None        # biezaca kalibracja (slownik pliku kalibracji)
@@ -252,6 +303,9 @@ class Pipeline:
     def _handle_frame(self, frame):
         self.n_frames += 1
         self.recent_frames.append(frame)
+        lag = self.lag.update(frame.time, frame.esp_ms)
+        if lag is not None:
+            self._publish(Event(frame.time, PIPELINE, "serial_lag", lag))
         accepted = False
         calibrating = self._run is not None
         if calibrating:

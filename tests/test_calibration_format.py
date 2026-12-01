@@ -33,6 +33,13 @@ def test_unknown_format_rejected():
         formats.normalize_calibration({"dlugosc": 4, "maska": [0, 1, 1, 0]})
 
 
+def test_other_program_version_rejected_with_hint():
+    for version in (2, None, formats.CALIBRATION_VERSION + 1):
+        old = dict(CALIBRATION, version=version)
+        with pytest.raises(ValueError, match="skalibruj od nowa"):
+            formats.normalize_calibration(old)
+
+
 def test_file_round_trip(tmp_path):
     path = formats.write_calibration(tmp_path / "k" / "kal.json", CALIBRATION)
     assert formats.read_calibration(path) == CALIBRATION

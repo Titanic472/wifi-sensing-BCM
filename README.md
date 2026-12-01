@@ -55,6 +55,8 @@ python -m wifi_sensing monitor --port /dev/cu.usbserial-XXXX  # macOS (np. cu.us
 
 Port mozna tez wpisac na stale jako `port` w sekcji `[serial]` pliku konfiguracji (patrz "Konfiguracja"). Gdy nie ma go ani tam, ani w `--port`, program wypisuje dostepne porty i konczy. Na kazdym systemie mozna je sprawdzic poleceniem `python -m serial.tools.list_ports -v`.
 
+Predkosc portu to domyslnie 921600 bodow, tak jak w odbiorniku (`esp-idf/odbiornik/sdkconfig.defaults`). Zmiana po jednej stronie wymaga zmiany po drugiej (`--baudrate` albo `[serial] baudrate`). Pierwsze linie po starcie plytki (ROM ESP32 nadaje na 115200) pojawiaja sie w konsoli jako nieczytelne `[ESP32] ...`; to normalne.
+
 Przebieg:
 
 1. **Kalibracja.** Przez 10 s (`--calib-delay`) mozna wyjsc z pokoju, potem 30 s (`--calib-seconds`) program mierzy pusty pokoj. Na tej podstawie ustawiane sa progi.
@@ -62,6 +64,19 @@ Przebieg:
    - `PUSTO`
    - `OBECNOSC_RUCH`
    - `OBECNOSC_BEZ_RUCHU`
+
+Gdy program nie nadaza czytac danych z odbiornika, konsola pokazuje `[UWAGA] Program nie nadaza za odbiornikiem` (opoznienie wzgledem czasu ESP32 ponad 1 s). Stan i etykiety sa wtedy przesuniete w czasie wzgledem tego, co dzieje sie w pokoju.
+
+Kalibracje zapisane przez wczesniejsze wersje programu (inna normalizacja i cechy) sa odrzucane z komunikatem: trzeba skalibrowac od nowa.
+
+### Przetwarzanie sygnalu
+
+1. **Maska podnosnych** (`subcarrier_mask`): zostaja ramki o najczestszej dlugosci i podnosne niezerowe w ponad 90% pakietow kalibracji. Dwie pierwsze podnosne bufora sa zawsze pomijane (na ESP32 pierwsze 4 bajty CSI sa nieprawidlowe).
+2. **Normalizacja AGC** (`agc_normalization`): amplitudy kazdego pola LTF (LLTF i HT-LTF, po 64 podnosne) sa dzielone przez srednia tego pola w danym pakiecie. Normalizacja calego pakietu naraz nie wystarcza: w nagraniach z ESP32 stosunek sredniej HT-LTF do LLTF przeskakuje z pakietu na pakiet miedzy ok. 1,9 a 0,95, a to zmienia ksztalt profilu jak ruch czlowieka.
+3. **Cechy w oknie** (domyslnie 1 s pakietow):
+   - ruch: odporne odchylenie w czasie (MAD) na kazdej podnosnej, srednio po podnosnych; pojedynczy znieksztalcony pakiet go nie podbija,
+   - odchylenie od pustego pokoju: roznica sredniego profilu w oknie i profilu z kalibracji, w jednostkach odchylenia z kalibracji.
+4. **Progi**: percentyl cech z kalibracji (`percentile`, domyslnie 99) razy margines (`margin`, domyslnie 1,5). Ruch ponad progiem daje `OBECNOSC_RUCH`, w przeciwnym razie odchylenie ponad progiem daje `OBECNOSC_BEZ_RUCHU`. Zmiana stanu wymaga `confirmations` (domyslnie 3) zgodnych ocen z rzedu.
 
 Klawisze w oknie wykresow:
 
@@ -155,7 +170,7 @@ python -m pytest -q
 python -m pytest -q -m "not slow"
 ```
 
-Testy `slow` dzialaja w czasie rzeczywistym (kilkanascie sekund). Nagrania wzorcowe w `tests/data/` sluza do testow regresji. Nie regeneruj ich (`tests/make_golden.py`), chyba ze zespol zdecyduje, ze zachowanie detektora ma sie zmienic.
+Testy `slow` dzialaja w czasie rzeczywistym (kilkanascie sekund). Nagrania wzorcowe w `tests/data/` (syntetyczne, z symulatora) sluza do testow regresji. Nie regeneruj ich (`tests/make_golden.py`, ok. 5 min), chyba ze zespol zdecyduje, ze zachowanie detektora ma sie zmienic. Ostatnio przegenerowane po zmianie cechy ruchu na MAD.
 
 ### Zaleznosci i licencje
 

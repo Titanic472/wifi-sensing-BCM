@@ -33,6 +33,7 @@ class EvalReplay:
     trace: Trace
     start: float                # czas pierwszego wpisu
     calibration: Optional[dict]  # kalibracja po zakonczeniu odtwarzania
+    max_lag_s: float = 0.0      # najwieksze opoznienie odbioru (pipeline.ReceiveLag)
 
     @property
     def live_consistent(self):
@@ -138,4 +139,5 @@ def replay_for_evaluation(path, overrides=None, calibration=None, calib_recordin
         path=str(path), description=source.metadata.get("opis"), config=cfg,
         overridden=overridden, trace=trace,
         start=source.entries[0].time if source.entries else 0.0,
-        calibration=pipeline.calibration)
+        calibration=pipeline.calibration,
+        max_lag_s=pipeline.lag.max_lag_s)

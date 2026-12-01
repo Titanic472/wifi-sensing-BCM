@@ -11,10 +11,19 @@ idf.py -p COM4 flash monitor
 
 cd ..\odbiornik
 idf.py set-target esp32      # pobiera komponent espressif/esp_csi_gain_ctrl
-idf.py -p COM3 flash monitor
+idf.py -p COM3 flash
+idf.py -p COM3 monitor --monitor-baud 921600
 ```
 
 Wspólne ustawienia (kanał, tempo, MAC nadajnika) są w `wspolne.h`. MAC nadajnika jest stały i ustawiany programowo, więc po wymianie płytki nic nie trzeba przepisywać.
+
+## Prędkość portu odbiornika: 921600
+
+Konsola odbiornika działa z prędkością 921600 bodów (`odbiornik/sdkconfig.defaults`), tak jak domyślnie czyta ją Python (`[serial] baudrate`). Linia CSI ma ok. 800–900 znaków, więc przy 115200 bodach 10 pakietów/s zajmowało ok. 70% łącza.
+
+- W ESP-IDF 5.x prędkość konsoli da się ustawić tylko przy „Custom UART” (`CONFIG_ESP_CONSOLE_UART_CUSTOM=y`, UART0, piny 1/3 jak na DevKitC). Przy domyślnej konsoli `CONFIG_ESP_CONSOLE_UART_BAUDRATE` jest ignorowane.
+- `sdkconfig.defaults` działa tylko wtedy, gdy powstaje nowy `sdkconfig`. Jeśli odbiornik był już budowany, przed kompilacją usuń `esp-idf/odbiornik/sdkconfig`. Po wgraniu linia `STAT` w monitorze ma być czytelna przy 921600.
+- Monitor: `idf.py -p COM3 monitor --monitor-baud 921600`. Komunikaty ROM zaraz po resecie (115200) będą wtedy nieczytelne; to normalne.
 
 ## Blokada AGC
 

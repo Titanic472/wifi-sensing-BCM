@@ -32,7 +32,7 @@ def state_event(prev, new, sender="presence"):
 def calibration_event():
     return Event(T, "pipeline", "calibration_finished", {
         "calibration": {
-            "format": formats.CALIBRATION_FORMAT, "version": 2,
+            "format": formats.CALIBRATION_FORMAT, "version": formats.CALIBRATION_VERSION,
             "context": {"n_frames": 201, "rate": 10.05},
             "filters": {"subcarrier_mask": {"length": 4, "mask": [0, 1, 1, 0]}},
             "detectors": {"presence": {"motion_threshold": 0.03, "deviation_threshold": 0.4,
@@ -92,6 +92,15 @@ def test_console_messages():
     assert logs[2] == "[BLAD KALIBRACJI] zle"
     assert "Za 2 s rozpocznie sie 20-sekundowy" in logs[4]
     assert logs[5] == "[ESP32] boot"
+
+
+def test_console_serial_lag_messages():
+    logs = []
+    sink = ConsoleSink(logs.append)
+    sink(Event(T, "pipeline", "serial_lag", {"lag_s": 3.27, "active": True}))
+    sink(Event(T, "pipeline", "serial_lag", {"lag_s": 0.1, "active": False}))
+    assert logs[0].startswith("[UWAGA] Program nie nadaza") and "3.3 s" in logs[0]
+    assert logs[1] == "[OK] Opoznienie odbioru wrocilo do normy (0.1 s)"
 
 
 def _frame(t, n=4):

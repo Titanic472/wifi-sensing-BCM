@@ -21,6 +21,7 @@ from wifi_sensing.model import (
     StartCalibration,
     State,
 )
+from wifi_sensing.pipeline import ReceiveLag
 from wifi_sensing.sources import RecordingSource
 
 
@@ -56,8 +57,8 @@ class ScriptedSource:
         pass
 
 
-def calibration_v2(seed=31):
-    """Kalibracja (format v2) policzona na osobnym nagraniu pustego pokoju."""
+def reference_calibration(seed=31):
+    """Kalibracja policzona na osobnym nagraniu pustego pokoju."""
     p = build_pipeline(make_cfg())
     p.run(build_entries([(0, "PUSTO")], 25, seed=seed, commands=[(0, "calibrate", None)]))
     assert p.calibrated
@@ -73,7 +74,7 @@ def test_live_and_replay_are_identical(tmp_path):
         300: [SetLabel("OBECNOSC_RUCH")],
         420: [SetLabel("OBECNOSC_BEZ_RUCHU")],
         540: [StartCalibration()],
-        600: [LoadCalibration(calibration_v2(), "x.json"), SetLabel("OBECNOSC_RUCH")],
+        600: [LoadCalibration(reference_calibration(), "x.json"), SetLabel("OBECNOSC_RUCH")],
         650: [SetLabel("PUSTO")],
     })
     path = tmp_path / "live.tsv"
@@ -244,7 +245,7 @@ def test_calibration_events_and_failure():
 
 def test_load_calibration_command_enables_detection():
     entries = build_entries(DEFAULT_SEGMENTS, 70, seed=14,
-                            commands=[(0.5, "load", calibration_v2())])
+                            commands=[(0.5, "load", reference_calibration())])
     pipeline = build_pipeline(make_cfg())
     trace = Trace().attach(pipeline)
     pipeline.run(entries)
@@ -256,19 +257,32 @@ def test_broken_loaded_calibration_reports_error():
     pipeline = build_pipeline(make_cfg())
     events = []
     pipeline.bus.subscribe(events.append)
-    bad = {"format": formats.CALIBRATION_FORMAT, "version": 2, "filters": {}, "detectors": {}}
+    bad = {"format": formats.CALIBRATION_FORMAT, "version": formats.CALIBRATION_VERSION,
+           "filters": {}, "detectors": {}}
     pipeline.process_entry(formats.entry_for_command(LoadCalibration(bad), 1.0))
     assert events[-1].kind == "calibration_failed" and events[-1].data["load"]
+    assert "brakuje" in events[-1].data["reason"] or "nie ma sekcji" in events[-1].data["reason"]
     assert not pipeline.calibrated
     with pytest.raises(ValueError):
         pipeline.load_calibration({"cos": 1})
+
+
+def test_calibration_from_older_program_version_is_rejected():
+    old = dict(reference_calibration(), version=2)
+    pipeline = build_pipeline(make_cfg())
+    events = []
+    pipeline.bus.subscribe(events.append)
+    pipeline.process_entry(formats.entry_for_command(LoadCalibration(old), 1.0))
+    assert events[-1].kind == "calibration_failed"
+    assert "skalibruj od nowa" in events[-1].data["reason"]
+    assert not pipeline.calibrated
 
 
 def test_ignore_calibration_entries_for_external_calibration(tmp_path):
     entries = build_entries(DEFAULT_SEGMENTS, 70, seed=15, commands=[(0, "calibrate", None)])
     path = write_recording(tmp_path / "r.tsv", entries)
     pipeline = build_pipeline(make_cfg(), follow_calibration_entries=False)
-    pipeline.apply_calibration(calibration_v2())
+    pipeline.apply_calibration(reference_calibration())
     trace = Trace().attach(pipeline)
     pipeline.run(RecordingSource(path))
     assert trace.calibrations == []
@@ -297,3 +311,48 @@ def test_snapshot_only_when_enabled():
     assert snap.calibration_run is not None and snap.n_frames > 0
     assert len(snap.recent_amplitudes) == 20
     assert snap.detectors["presence"]["state"] == State.CALIBRATING.value
+
+
+# ------------------------------------------------------- opoznienie odbioru
+
+def test_receive_lag_quiet_while_program_keeps_up():
+    lag = ReceiveLag()
+    for i in range(1000):   # 100 s, staly przesuniecie + drobny jitter
+        assert lag.update(T0 + i * 0.1 + 0.003 * (i % 3), 5000 + i * 100) is None
+    assert lag.max_lag_s < 0.01
+
+
+def test_receive_lag_warns_repeats_and_recovers():
+    lag = ReceiveLag(warning_s=1.0, repeat_s=10.0)
+    events = []
+    t = T0
+    for i in range(400):            # komputer czyta 1.5x wolniej niz ESP32 nadaje
+        t = T0 + i * 0.15
+        events.append((t, lag.update(t, i * 100)))
+    warnings = [(t, e) for t, e in events if e is not None]
+    assert all(e["active"] for _, e in warnings)
+    assert warnings[0][1]["lag_s"] > 1.0
+    gaps = [b[0] - a[0] for a, b in zip(warnings, warnings[1:])]
+    assert gaps and min(gaps) >= 10.0 - 1e-6     # powtorzenia co >= 10 s
+    assert lag.max_lag_s == pytest.approx(399 * 0.05)
+    # restart ESP32 (czas ESP cofa sie): nowy punkt odniesienia, ostrzezenie gasnie
+    done = lag.update(t + 0.1, 50)
+    assert done == {"lag_s": 0.0, "active": False}
+    assert lag.update(t + 0.2, 150) is None
+
+
+def test_pipeline_publishes_serial_lag():
+    entries = build_entries([(0, "PUSTO")], 20, seed=5)
+    stretched = [Entry(round(T0 + (e.time - T0) * 1.5, 6), e.kind, e.payload) for e in entries]
+    pipeline = build_pipeline(make_cfg())
+    events = []
+    pipeline.bus.subscribe(events.append)
+    pipeline.run(stretched)
+    lag_events = [e for e in events if e.kind == "serial_lag"]
+    assert lag_events and lag_events[0].sender == "pipeline" and lag_events[0].data["active"]
+    assert pipeline.lag.max_lag_s > 5.0
+    normal = build_pipeline(make_cfg())
+    normal_events = []
+    normal.bus.subscribe(normal_events.append)
+    normal.run(entries)
+    assert not [e for e in normal_events if e.kind == "serial_lag"]

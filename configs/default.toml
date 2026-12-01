@@ -10,7 +10,8 @@
 # /dev/cu.SLAB_USBtoUART (macOS). Pusty = trzeba podac --port.
 # Liste portow pokazuje: python -m serial.tools.list_ports -v
 port = ""
-baudrate = 115200
+# Musi byc taka sama jak w odbiorniku (esp-idf/odbiornik/sdkconfig.defaults)
+baudrate = 921600
 
 [calibration]
 delay_s = 10.0      # czas na wyjscie z pokoju przed pomiarem

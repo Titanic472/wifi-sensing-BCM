@@ -9,17 +9,15 @@ Idea:
    srednia i odchylenie amplitudy na kazdej podnosnej, oraz rozklad cech,
    gdy nikogo nie ma. Z niego wyznaczamy progi.
 2. Na przesuwajacym sie oknie (domyslnie ok. 1 s pakietow) liczymy:
-   - ruch: jak bardzo amplitudy zmieniaja sie w czasie wewnatrz okna,
+   - ruch: jak bardzo amplitudy zmieniaja sie w czasie wewnatrz okna
+     (odporne odchylenie, MAD, zeby pojedynczy znieksztalcony pakiet nie
+     udawal ruchu przez cale okno),
    - odchylenie od pustego pokoju: jak bardzo sredni profil amplitud w oknie
      rozni sie od profilu z kalibracji (czlowiek stojacy bez ruchu zmienia
      rozklad odbic).
 3. Ruch powyzej progu -> OBECNOSC_RUCH, w przeciwnym razie odchylenie
    powyzej progu -> OBECNOSC_BEZ_RUCHU, w przeciwnym razie PUSTO. Zmiana stanu
    wymaga kilku potwierdzen z rzedu (histereza).
-
-Obliczenia sa przeniesione 1:1 ze starego wykrywanie_obecnosci.py (ta sama
-kolejnosc operacji zmiennoprzecinkowych), bo nagrania wzorcowe musza dawac
-identyczne decyzje.
 """
 
 from __future__ import annotations
@@ -33,10 +31,23 @@ from ..model import Event, State
 from .base import Detector, register_detector
 
 # Minimalne odchylenie na podnosnej (w jednostkach znormalizowanych, gdzie
-# srednia amplituda pakietu = 1). Chroni przed dzieleniem przez ~0.
+# srednia amplituda pola LTF w pakiecie = 1). Chroni przed dzieleniem przez ~0.
 MIN_STD = 1e-3
 # Najmniejszy dopuszczalny prog
 MIN_THRESHOLD = 1e-6
+# MAD * ta stala = odchylenie standardowe dla rozkladu normalnego
+MAD_TO_STD = 1.4826
+
+
+def robust_spread(window):
+    """
+    Odporne odchylenie w czasie na kazdej podnosnej: MAD * 1.4826.
+
+    W przeciwienstwie do odchylenia standardowego jeden odstajacy pakiet
+    w oknie prawie go nie zmienia, a ciagla zmiana (ruch) zmienia tak samo.
+    """
+    median = np.median(window, axis=0)
+    return MAD_TO_STD * np.median(np.abs(window - median), axis=0)
 
 
 def compute_features(window, profile, std):
@@ -51,7 +62,7 @@ def compute_features(window, profile, std):
     Returns:
         (ruch, odchylenie_profilu)
     """
-    motion = float(np.mean(np.std(window, axis=0)))
+    motion = float(np.mean(robust_spread(window)))
     deviation = float(np.mean(np.abs(window.mean(axis=0) - profile) / std))
     return motion, deviation
 

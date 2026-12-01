@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from ..pipeline import LAG_WARNING_S
 from .metrics import LABELS
 
 
@@ -68,6 +69,10 @@ def format_header(replay):
                      f"odchylenie {presence['deviation_threshold']:.3f}")
     for reason in replay.trace.calibration_errors:
         lines.append(f"[BLAD KALIBRACJI] {reason}")
+    if replay.max_lag_s > LAG_WARNING_S:
+        lines.append(f"[UWAGA] Opoznienie odbioru do {replay.max_lag_s:.1f} s: program nie "
+                     f"nadazal za odbiornikiem, wiec czasy etykiet i decyzji sa przesuniete "
+                     f"wzgledem tego, co dzialo sie w pokoju")
     if not replay.trace.label_changes:
         lines.append("[UWAGA] Nagranie nie ma etykiet - nie da sie policzyc skutecznosci")
     consistent = replay.live_consistent
@@ -85,6 +90,7 @@ def recording_record(replay, summary):
         "params": replay.config.component_params("detectors", "presence"),
         "params_overridden": replay.overridden,
         "live_consistent": replay.live_consistent,
+        "max_lag_s": replay.max_lag_s,
         "results": summary,
     }
 

@@ -6,9 +6,11 @@ from pathlib import Path
 
 import pytest
 
+from recordings import T0, build_entries, write_recording
 from wifi_sensing import cli
 from wifi_sensing.config import ConfigError
 from wifi_sensing.evaluation import experiments, replay_for_evaluation
+from wifi_sensing.model import Entry
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "tests" / "data"
@@ -28,8 +30,11 @@ def test_evaluate_json_keys_and_values(tmp_path, capsys):
     assert set(data) == {"tolerance_s", "recordings", "total"}
     assert data["total"] is None  # jedno nagranie
     rec = data["recordings"][str(GOLDEN)]
-    assert set(rec) == {"description", "params", "params_overridden", "live_consistent", "results"}
+    assert set(rec) == {"description", "params", "params_overridden", "live_consistent",
+                        "max_lag_s", "results"}
     assert rec["params_overridden"] is False and rec["live_consistent"] is True
+    assert rec["max_lag_s"] < 1.0
+    assert "[UWAGA] Opoznienie odbioru" not in text
     expected = json.loads((DATA / "enter_exit.expected.json").read_text(encoding="utf-8"))
     assert rec["results"]["accuracy_3class"] == pytest.approx(
         expected["summary"]["accuracy_3class"])
@@ -60,6 +65,18 @@ def test_calib_recording_is_an_external_calibration():
     r = replay_for_evaluation(GOLDEN, calib_recording=DATA / "empty.tsv")
     assert r.overridden and r.live_consistent is None
     assert r.calibration is not None and not r.trace.calibration_errors
+
+
+def test_evaluate_warns_about_receive_lag(tmp_path, capsys):
+    # nagranie, w ktorym komputer czytal 1.5x wolniej niz ESP32 nadawal
+    entries = build_entries([(0, "PUSTO")], 30, seed=8, commands=[(0, "label", "PUSTO")])
+    slow = [Entry(round(T0 + (e.time - T0) * 1.5, 6), e.kind, e.payload) for e in entries]
+    rec = write_recording(tmp_path / "opoznione.tsv", slow)
+    out = tmp_path / "w.json"
+    assert cli.main(["evaluate", str(rec), "--json", str(out)]) == 0
+    assert "[UWAGA] Opoznienie odbioru do" in capsys.readouterr().out
+    lag = json.loads(out.read_text(encoding="utf-8"))["recordings"][str(rec)]["max_lag_s"]
+    assert 14.0 < lag < 15.0      # 0.5 s opoznienia na kazda sekunde nagrania
 
 
 def test_evaluate_missing_file_reports_error(capsys):

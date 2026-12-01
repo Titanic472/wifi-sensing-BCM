@@ -1,106 +1,96 @@
 {
  "transitions": [
   [
-   1796132438.685158,
+   1796149672.375023,
    "PUSTO",
    "OBECNOSC_RUCH"
   ],
   [
-   1796132449.485148,
+   1796149682.774602,
    "OBECNOSC_RUCH",
    "OBECNOSC_BEZ_RUCHU"
   ],
   [
-   1796132460.685141,
+   1796149694.974788,
    "OBECNOSC_BEZ_RUCHU",
-   "OBECNOSC_RUCH"
-  ],
-  [
-   1796132461.485246,
-   "OBECNOSC_RUCH",
    "PUSTO"
   ],
   [
-   1796132490.684985,
+   1796149724.374989,
    "PUSTO",
    "OBECNOSC_RUCH"
   ],
   [
-   1796132501.484877,
+   1796149734.974747,
    "OBECNOSC_RUCH",
    "PUSTO"
   ]
  ],
  "live_transitions": [
   [
-   1796132438.685158,
+   1796149672.375023,
    "PUSTO",
    "OBECNOSC_RUCH"
   ],
   [
-   1796132449.485148,
+   1796149682.774602,
    "OBECNOSC_RUCH",
    "OBECNOSC_BEZ_RUCHU"
   ],
   [
-   1796132460.685141,
+   1796149694.974788,
    "OBECNOSC_BEZ_RUCHU",
-   "OBECNOSC_RUCH"
-  ],
-  [
-   1796132461.485246,
-   "OBECNOSC_RUCH",
    "PUSTO"
   ],
   [
-   1796132490.684985,
+   1796149724.374989,
    "PUSTO",
    "OBECNOSC_RUCH"
   ],
   [
-   1796132501.484877,
+   1796149734.974747,
    "OBECNOSC_RUCH",
    "PUSTO"
   ]
  ],
  "calibrations": [
   {
-   "motion_threshold": 0.030312109531084562,
+   "motion_threshold": 0.02992371491099216,
    "deviation_threshold": 0.42006790210241607,
    "window": 10,
    "step": 2,
-   "packets_per_s": 10.19864562854407,
+   "packets_per_s": 10.199444712829548,
    "active_subcarriers": 52,
    "n_packets": 201
   },
   {
-   "motion_threshold": 0.029473741216871345,
-   "deviation_threshold": 0.478500139849995,
+   "motion_threshold": 0.031490930521973395,
+   "deviation_threshold": 0.46200871174051017,
    "window": 10,
    "step": 2,
-   "packets_per_s": 10.146926507286743,
+   "packets_per_s": 10.09982373545231,
    "active_subcarriers": 52,
-   "n_packets": 201
+   "n_packets": 200
   }
  ],
  "live_calibrations": [
   {
-   "motion_threshold": 0.030312109531084562,
+   "motion_threshold": 0.02992371491099216,
    "deviation_threshold": 0.42006790210241607,
    "window": 10,
-   "packets_per_s": 10.19864562854407
+   "packets_per_s": 10.199444712829548
   },
   {
-   "motion_threshold": 0.029473741216871345,
-   "deviation_threshold": 0.478500139849995,
+   "motion_threshold": 0.031490930521973395,
+   "deviation_threshold": 0.46200871174051017,
    "window": 10,
-   "packets_per_s": 10.146926507286743
+   "packets_per_s": 10.09982373545231
   }
  ],
  "summary": {
-  "samples": 427,
-  "evaluated_s": 42.19986820220947,
-  "empty_s": 19.19949507713318,
+  "samples": 428,
+  "evaluated_s": 42.29928708076477,
+  "empty_s": 19.299235820770264,
   "accuracy_3class": 1.0,
   "accuracy_presence": 1.0,
   "sensitivity": 1.0,
@@ -111,36 +101,36 @@
   "missed_entries": 0,
   "detection_delay": {
    "n": 2,
-   "median_s": 0.2054150104522705,
-   "mean_s": 0.2054150104522705,
-   "max_s": 0.20546603202819824
+   "median_s": 0.39914000034332275,
+   "mean_s": 0.39914000034332275,
+   "max_s": 0.3994259834289551
   },
   "exits": 2,
   "unextinguished_exits": 0,
   "clearing_delay": {
    "n": 2,
-   "median_s": 1.00565505027771,
-   "mean_s": 1.00565505027771,
-   "max_s": 1.0058610439300537
+   "median_s": 0.9986199140548706,
+   "mean_s": 0.9986199140548706,
+   "max_s": 0.9989259243011475
   },
   "delay_to_state": {
    "PUSTO": {
     "n": 2,
-    "median_s": 1.00565505027771,
-    "mean_s": 1.00565505027771,
-    "max_s": 1.0058610439300537
+    "median_s": 0.9986199140548706,
+    "mean_s": 0.9986199140548706,
+    "max_s": 0.9989259243011475
    },
    "OBECNOSC_BEZ_RUCHU": {
     "n": 1,
-    "median_s": 1.0054409503936768,
-    "mean_s": 1.0054409503936768,
-    "max_s": 1.0054409503936768
+    "median_s": 0.7970459461212158,
+    "mean_s": 0.7970459461212158,
+    "max_s": 0.7970459461212158
    },
    "OBECNOSC_RUCH": {
     "n": 2,
-    "median_s": 0.2054150104522705,
-    "mean_s": 0.2054150104522705,
-    "max_s": 0.20546603202819824
+    "median_s": 0.39914000034332275,
+    "mean_s": 0.39914000034332275,
+    "max_s": 0.3994259834289551
    }
   },
   "unreached_states": {
@@ -150,7 +140,7 @@
   },
   "confusion": {
    "PUSTO": {
-    "PUSTO": 195,
+    "PUSTO": 196,
     "OBECNOSC_BEZ_RUCHU": 0,
     "OBECNOSC_RUCH": 0
    },
@@ -167,6 +157,6 @@
   }
  },
  "n_csi_packets": 1011,
- "duration_s": 99.90343403816223,
+ "duration_s": 99.90184283256531,
  "calibration_errors": []
 }

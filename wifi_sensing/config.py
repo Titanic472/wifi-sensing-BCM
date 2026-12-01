@@ -46,7 +46,7 @@ class ConfigError(ValueError):
 @dataclass
 class SerialConfig:
     port: Optional[str] = None      # np. COM3, /dev/ttyUSB0, /dev/cu.SLAB_USBtoUART
-    baudrate: int = 115200
+    baudrate: int = 921600          # jak CONFIG_ESP_CONSOLE_UART_BAUDRATE odbiornika
 
 
 @dataclass

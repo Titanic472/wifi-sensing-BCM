@@ -5,7 +5,7 @@ Dokument opisuje strukturę kodu na komputerze, który czyta dane CSI z odbiorni
 ## Decyzje
 
 | Temat | Decyzja |
-|---|---|
+| --- | --- |
 | Nazwy w kodzie | Identyfikatory (moduły, klasy, funkcje) po angielsku. Komentarze, komunikaty w konsoli i dokumentacja po polsku. |
 | Wartości stanów i etykiet | `PUSTO`, `OBECNOSC_RUCH`, `OBECNOSC_BEZ_RUCHU`. Są zapisane w nagraniach, więc nie wolno ich zmieniać. |
 | Format nagrań | `.tsv` w wersji 1 musi dać się odczytać zawsze. Nowe typy wpisów można dodawać, ale nie wolno zmieniać znaczenia istniejących. |
@@ -24,7 +24,7 @@ Dokument opisuje strukturę kodu na komputerze, który czyta dane CSI z odbiorni
 
 ## Przepływ danych
 
-```
+```text
   Źródło:  port szeregowy │ nagranie (.tsv) │ symulator
      │  Entry(time, kind, payload)  ← surowe linie, etykiety, komendy
      ├────────► nagrywanie (tylko na żywo)
@@ -32,7 +32,7 @@ Dokument opisuje strukturę kodu na komputerze, który czyta dane CSI z odbiorni
   Parser formatu   ("CSI,…" naszego firmware)
      │  Frame(time, source, amplitudes, …)
      ▼
-  Filtry (łańcuch z konfiguracji): maska podnośnych → normalizacja AGC → …
+  Filtry (łańcuch z konfiguracji): maska podnośnych → normalizacja AGC (osobno w każdym polu LTF) → …
      ▼
   Detektory: obecność │ …
      │  Event(time, sender, kind, data)
@@ -40,11 +40,15 @@ Dokument opisuje strukturę kodu na komputerze, który czyta dane CSI z odbiorni
   Szyna zdarzeń ──► konsola │ pliki JSON │ alarm │ znaczniki w nagraniu │ GUI │ ocena
 ```
 
-Całością steruje `Pipeline`. **Kalibracją zarządza potok, a nie detektor.** Po komendzie kalibracji potok zbiera ramki z pustego pokoju, kalibruje kolejno filtry, a potem detektory. Wynik zapisuje jako jeden plik z sekcją dla każdego elementu.
+Całością steruje `Pipeline`. **Kalibracją zarządza potok, a nie detektor.** Po komendzie kalibracji potok zbiera ramki z pustego pokoju, kalibruje kolejno filtry, a potem detektory. Wynik zapisuje jako jeden plik z sekcją dla każdego elementu. Plik ma numer wersji (`formats.CALIBRATION_VERSION`); kalibracja z inną wersją jest odrzucana, bo progi i profile liczone inną normalizacją lub inną cechą nie pasują do detektora.
+
+Potok pilnuje też opóźnienia odbioru (`ReceiveLag` w `pipeline.py`): porównuje czas komputera z czasem ESP32 w każdej ramce i wysyła zdarzenie `serial_lag`, gdy program nie nadąża czytać portu. Ocena podaje największe opóźnienie w nagraniu (`max_lag_s`).
+
+Maska przekazuje dalej w ramce `Frame.blocks`, ile aktywnych podnośnych ma każde pole LTF, a normalizacja dzieli każde pole przez jego własną średnią.
 
 ## Struktura katalogów
 
-```
+```text
 wifi_sensing/
   __init__.py        wersja pakietu i krótki opis
   __main__.py        punkt wejścia: python -m wifi_sensing
@@ -54,12 +58,12 @@ wifi_sensing/
                      Observation, CalibrationContext, State (Enum)
   config.py          dataclassy konfiguracji, wczytanie TOML, konfiguracja z metadanych nagrania,
                      budowa elementów z rejestru
-  formats.py         parser linii CSI, zapis i odczyt nagrań, plik kalibracji
+  formats.py         parser linii CSI, zapis i odczyt nagrań, plik kalibracji (z wersją)
   sources.py         SerialSource, RecordingSource, SimulatorSource
   simulator.py       syntetyczny generator CSI (demo i testy)
   filters.py         interfejs Filter, SubcarrierMask, AgcNormalization, rejestr
   pipeline.py        źródło → parser → filtry → detektory → szyna, kolejka komend, kalibracja,
-                     migawki dla GUI
+                     opóźnienie odbioru (ReceiveLag), migawki dla GUI
   events.py          EventBus i odbiorcy: konsola, pliki JSON, alarm, znaczniki w nagraniu,
                      zapis kalibracji, Trace (zapis przebiegu do oceny)
   gui.py             wykresy na żywo (matplotlib)
@@ -90,7 +94,7 @@ Moduły zostają płaskie. Moduł dzielimy na podpakiet dopiero wtedy, gdy przek
 ## Jak będą wyglądać typowe rozszerzenia
 
 | Rozszerzenie | Co trzeba zrobić |
-|---|---|
+| --- | --- |
 | Nowy detektor (drzwi, liczenie osób) | plik w `detectors/`, wpis w rejestrze, sekcja w TOML |
 | Nowy filtr do porównań | klasa w `filters.py`, potem `experiment` daje tabelę porównawczą |
 | Ochrona przed spoofingiem | detektor czytający RSSI i linie `STAT` odbiornika (stosunek ramek od nadajnika do wszystkich ramek) |
@@ -105,7 +109,8 @@ Bez `asyncio`, bazy danych, frameworka webowego, wtyczek przez entry points i fr
 ## Znane ograniczenia i otwarte decyzje
 
 - **Linie CSI.** Linia z nieparzystą liczbą wartości po cichu traci ostatnią wartość, a obcięte linie dają krótkie wektory. Odrzuca je dopiero filtr maski podnośnych (sprawdzenie długości). Naprawa zmienia wyniki w `tests/data/`, więc to decyzja zespołu.
-- **Przejście BEZ_RUCHU → PUSTO.** Przez około 1 s detektor pokazuje `OBECNOSC_RUCH`, bo okno miesza oba profile.
+- **Przejście BEZ_RUCHU → PUSTO.** Ze starą cechą ruchu (odchylenie standardowe) detektor pokazywał przez około 1 s `OBECNOSC_RUCH`, bo okno mieszało oba profile. Z cechą MAD na symulatorze przejście jest bezpośrednie; na prawdziwych danych tego jeszcze nie sprawdzono.
+- **Tempo pakietów z czasu komputera.** Długość okna w pakietach wynika z tempa zmierzonego w kalibracji według czasu komputera. Gdy program nie nadąża (komunikat `[UWAGA] Program nie nadaza…`), tempo wychodzi zaniżone, a okno za krótkie. Tak było w pierwszych nagraniach z płytek: 5,7 zamiast 10 pakietów/s.
 - **Dryf profilu pustego pokoju.** Profil nie adaptuje się w czasie (temperatura, przestawione meble, drzwi). Ponowną kalibrację wykonuje się ręcznie klawiszem `k`.
 - **Progi.** Progi odchyleń liczone są na tych samych danych, z których powstał profil, więc mogą być zaniżone.
 - **Ocena.** Ocena obecności jest na stałe związana z detektorem obecności. Inne detektory potrzebują własnych metryk i etykiet.

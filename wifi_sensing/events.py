@@ -15,6 +15,8 @@ Zdarzenia potoku (sender "pipeline"):
     calibration_loaded    {"path", "calibration"}
     parse_error           {"error", "line"}
     device_log            {"line"}
+    serial_lag            {"lag_s", "active"} - program nie nadaza za odbiornikiem
+                          (active=True) albo opoznienie wrocilo do normy (False)
 Zdarzenia z odtwarzanego nagrania (sender "recording"):
     recorded_mark         {"name", "data"} - znaczniki wyjsciowe z przebiegu na zywo
 Zdarzenia detektora obecnosci (sender "presence"):
@@ -153,6 +155,14 @@ class ConsoleSink:
 
     def _on_device_log(self, e):
         self.log(f"[ESP32] {e.data['line']}")
+
+    def _on_serial_lag(self, e):
+        if e.data["active"]:
+            self.log(f"[UWAGA] Program nie nadaza za odbiornikiem: dane sa spoznione "
+                     f"o {e.data['lag_s']:.1f} s wzgledem ESP32, wiec stan i etykiety "
+                     f"sa przesuniete w czasie. Odciaz komputer (np. --no-gui).")
+        else:
+            self.log(f"[OK] Opoznienie odbioru wrocilo do normy ({e.data['lag_s']:.1f} s)")
 
     def observe(self, obs):
         """Pierwsza ramka i statystyka co `stats_every` ramek."""

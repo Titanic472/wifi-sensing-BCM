@@ -43,7 +43,9 @@ MARK_STATE = "STAN"
 MARK_EVENT = "ZDARZENIE"
 
 CALIBRATION_FORMAT = "wifi-sensing-kalibracja"
-CALIBRATION_VERSION = 2
+# 3: normalizacja osobno dla kazdego pola LTF i odporna cecha ruchu (MAD).
+# Progi i profile z wersji 2 liczono inaczej, wiec nie pasuja do detektora.
+CALIBRATION_VERSION = 3
 
 
 def now():
@@ -222,16 +224,24 @@ def read_recording(path):
 # --------------------------------------------------------------- kalibracje
 #
 # Plik kalibracji (JSON):
-#   {"format": "wifi-sensing-kalibracja", "version": 2, "created": "...",
+#   {"format": "wifi-sensing-kalibracja", "version": 3, "created": "...",
 #    "context": {...}, "filters": {nazwa: {...}}, "detectors": {nazwa: {...}}}
 
 def normalize_calibration(data):
-    """Sprawdza slownik kalibracji i go zwraca. ValueError, gdy format nieznany."""
-    if (isinstance(data, dict) and data.get("format") == CALIBRATION_FORMAT
+    """
+    Sprawdza slownik kalibracji i go zwraca. ValueError, gdy format jest
+    nieznany albo kalibracja pochodzi z innej wersji programu.
+    """
+    if not (isinstance(data, dict) and data.get("format") == CALIBRATION_FORMAT
             and isinstance(data.get("filters"), dict)
             and isinstance(data.get("detectors"), dict)):
-        return data
-    raise ValueError("nieznany format kalibracji")
+        raise ValueError("nieznany format kalibracji")
+    if data.get("version") != CALIBRATION_VERSION:
+        raise ValueError(
+            f"kalibracja w wersji {data.get('version')}, a program wymaga wersji "
+            f"{CALIBRATION_VERSION} (zmienila sie normalizacja i cechy detektora) - "
+            f"skalibruj od nowa na pustym pokoju")
+    return data
 
 
 def read_calibration(path):
