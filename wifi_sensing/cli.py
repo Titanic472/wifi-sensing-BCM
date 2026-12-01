@@ -53,7 +53,7 @@ def force_utf8():
 # ---------------------------------------------------------------- opcje
 
 def add_common_arguments(parser):
-    """Opcje wspolne dla monitor i simulate (te same co w starym analiza_danych.py)."""
+    """Opcje wspolne dla monitor i simulate."""
     d = Config()
     presence = d.detectors.params["presence"]
     parser.add_argument("--config", default=None, metavar="PLIK",
@@ -238,14 +238,3 @@ def main(argv=None, prog=None):
         parser.print_help()
         return 2
     return args.func(args)
-
-
-def monitor_main(argv=None, prog=None):
-    """Tylko polecenie monitor (dla nakladki analiza_danych.py)."""
-    force_utf8()
-    parser = argparse.ArgumentParser(
-        prog=prog, description="Monitoring Wi-Fi CSI - wykrywanie obecnosci "
-                               "(to samo co: python -m wifi_sensing monitor)")
-    add_serial_arguments(parser)
-    add_common_arguments(parser)
-    return run_monitor_command(parser.parse_args(argv))

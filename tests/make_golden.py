@@ -1,5 +1,5 @@
 """
-Jednorazowy skrypt: generuje nagrania wzorcowe i oczekiwane wyniki.
+Generuje nagrania wzorcowe i oczekiwane wyniki.
 
     .venv/Scripts/python.exe tests/make_golden.py            # wszystkie
     .venv/Scripts/python.exe tests/make_golden.py empty      # wybrane
@@ -7,8 +7,8 @@ Jednorazowy skrypt: generuje nagrania wzorcowe i oczekiwane wyniki.
 Nagrania powstaja w czasie rzeczywistym (ok. 1.5 min na nagranie), przez
 prawdziwa sciezke na zywo. Oczekiwane wyniki liczy ADAPTER z nagrania.
 
-UWAGA: po fazie 0 nie wolno regenerowac tych plikow (patrz
-docs/ARCHITEKTURA.md, "Regula nagran wzorcowych").
+UWAGA: regenerowac tylko wtedy, gdy zespol swiadomie zmienia zachowanie
+detektora (patrz README, "Testy"). Inaczej testy regresji traca sens.
 """
 
 import json
@@ -22,7 +22,7 @@ sys.path.insert(0, str(HERE.parent))
 
 import adapters  # noqa: E402
 from live_runner import LiveScenario, run_live  # noqa: E402
-from synthetic import EMPTY, MOTION, STATIC  # noqa: E402
+from wifi_sensing.simulator import EMPTY, MOTION, STATIC  # noqa: E402
 
 DATA_DIR = HERE / "data"
 

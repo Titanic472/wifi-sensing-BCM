@@ -126,7 +126,7 @@ def test_calibration_file_and_marks(tmp_path):
     bus.publish(event)
     bus.publish(state_event("PUSTO", "OBECNOSC_RUCH"))
     bus.publish(Event(T, "pipeline", "calibration_failed", {"reason": "zle"}))
-    bus.publish(Event(T, "fall", "fall", {"score": 1.0}))
+    bus.publish(Event(T, "inny", "zdarzenie", {"score": 1.0}))
     bus.publish(Event(T, "pipeline", "label", {}))   # nie jest znacznikiem
     recorder.close()
 
@@ -141,7 +141,7 @@ def test_calibration_file_and_marks(tmp_path):
     assert marks[1] == ("STAN", {"poprzedni": "PUSTO", "stan": "OBECNOSC_RUCH",
                                  "wynik_ruchu": 2.5, "wynik_odchylenia": 0.5})
     assert marks[2] == ("KALIBRACJA_BLAD", {"opis": "zle"})
-    assert marks[3][0] == "ZDARZENIE" and marks[3][1]["nadawca"] == "fall"
+    assert marks[3][0] == "ZDARZENIE" and marks[3][1]["nadawca"] == "inny"
     assert len(marks) == 4 and all(e.time == T for e in entries)
 
 

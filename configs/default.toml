@@ -34,23 +34,6 @@ margin = 1.5         # mnoznik progow ponad szum pustego pokoju
 percentile = 99.0    # percentyl cech z kalibracji przyjmowany za szum
 confirmations = 3    # ile ocen z rzedu potrzeba do zmiany stanu
 
-# Detektor naglej zmiany sygnalu ("mozliwy upadek"). WYLACZONY domyslnie.
-# Wlaczenie: dopisz "fall" do enabled, czyli enabled = ["presence", "fall"]
-# (najlepiej w pliku z --config). To heurystyka, nie zwalidowany klasyfikator
-# upadkow: reaguje na kazdy gwaltowny skok sredniej surowej amplitudy.
-# Nie wymaga kalibracji i nie dziala w czasie kalibracji.
-[detectors.fall]
-mode = "relative"      # "relative": prog = max(sigma_k * std, min_fraction * linia bazowa)
-                       # "absolute": prog = threshold (jak w starym kodzie)
-threshold = 3.0        # prog bezwzgledny (tylko mode = "absolute")
-sigma_k = 5.0          # mnoznik odchylenia linii bazowej (relative)
-min_fraction = 0.25    # minimalny prog jako ulamek linii bazowej (relative)
-baseline_frames = 50   # ile ostatnich pakietow tworzy linie bazowa
-min_frames = 10        # ile pakietow potrzeba przed pierwszym alarmem
-confirm_frames = 2     # ile kolejnych pakietow powyzej progu daje alarm
-cooldown_s = 5.0       # czas martwy po alarmie i po ustaniu odchylenia
-max_freeze_s = 30.0    # po tylu s trwalego odchylenia linia bazowa uczy sie od nowa
-
 [output]
 events_dir = "zdarzenia"
 calibration_dir = "kalibracje"

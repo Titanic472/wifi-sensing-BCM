@@ -10,7 +10,7 @@ from pathlib import Path
 
 import adapters
 import fake_serial
-from synthetic import EMPTY, SyntheticCSI, SyntheticLineStream
+from wifi_sensing.simulator import EMPTY, SyntheticCSI, SyntheticLineStream
 
 
 @dataclass

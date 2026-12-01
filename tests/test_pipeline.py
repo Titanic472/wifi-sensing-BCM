@@ -242,25 +242,14 @@ def test_calibration_events_and_failure():
     assert pipeline.detector("presence").state == State.NO_CALIBRATION
 
 
-def test_load_v1_and_v2_give_same_result():
-    cal = calibration_v2()
-    p = cal["detectors"]["presence"]
-    m = cal["filters"]["subcarrier_mask"]
-    v1 = {"dlugosc": m["length"], "maska": m["mask"], "profil": p["profile"],
-          "odchylenie": p["std"], "okno": p["window"], "krok": p["step"],
-          "prog_ruchu": p["motion_threshold"], "prog_odchylenia": p["deviation_threshold"],
-          "pakiety_na_s": p["packets_per_s"], "liczba_pakietow": p["n_frames"],
-          "utworzono": "2026-12-01T12:00:00"}
-    results = []
-    for data in (cal, v1):
-        entries = build_entries(DEFAULT_SEGMENTS, 70, seed=14,
-                                commands=[(0.5, "load", data)])
-        pipeline = build_pipeline(make_cfg())
-        trace = Trace().attach(pipeline)
-        pipeline.run(entries)
-        results.append(trace)
-    assert results[0].samples == results[1].samples
-    assert len(results[0].transitions) >= 2
+def test_load_calibration_command_enables_detection():
+    entries = build_entries(DEFAULT_SEGMENTS, 70, seed=14,
+                            commands=[(0.5, "load", calibration_v2())])
+    pipeline = build_pipeline(make_cfg())
+    trace = Trace().attach(pipeline)
+    pipeline.run(entries)
+    assert pipeline.calibrated and trace.calibration_errors == []
+    assert len(trace.transitions) >= 2
 
 
 def test_broken_loaded_calibration_reports_error():

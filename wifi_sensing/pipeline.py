@@ -128,7 +128,7 @@ class Pipeline:
         self.submit(SetLabel(str(label)))
 
     def load_calibration(self, data, path=None):
-        """Kalibracja v1 albo v2; ValueError od razu, gdy format jest nieznany."""
+        """Slownik w formacie pliku kalibracji; ValueError od razu, gdy format jest nieznany."""
         self.submit(LoadCalibration(formats.normalize_calibration(data),
                                     None if path is None else str(path)))
 
@@ -377,7 +377,7 @@ class Pipeline:
 
     def apply_calibration(self, calibration):
         """
-        Uzywa gotowej kalibracji (slownik v1 albo v2) od razu, bez zapisu do
+        Uzywa gotowej kalibracji (slownik pliku kalibracji) od razu, bez zapisu do
         nagrania. Na zywo uzywac load_calibration() (komenda, trafia do nagrania).
         """
         calibration = formats.normalize_calibration(calibration)

@@ -5,7 +5,7 @@
 //   RSSI,<ms>,<dBm>
 //   [CSI_RECEIVER] ...      (logi i statystyka co 2 s)
 //
-// Poprawa jakosci danych wzgledem wersji Arduino:
+// Jakosc danych:
 // - blokada AGC (tylko ESP32-S3/C3/C5/C6/C61): po GAIN_CALIB_PACKETS pakietach
 //   od nadajnika liczona jest linia bazowa wzmocnienia (AGC + FFT) i wzmocnienie
 //   zostaje na niej wymuszone. Klasyczne ESP32 tego nie ma - komponent

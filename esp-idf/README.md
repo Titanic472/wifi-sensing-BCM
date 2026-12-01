@@ -1,8 +1,8 @@
 # Firmware CSI (ESP-IDF)
 
-Zastępuje szkice Arduino z `nadajnik/` i `odbiornik/`. Format danych na porcie szeregowym (`CSI,...` / `RSSI,...`) się nie zmienia, więc `python -m wifi_sensing monitor` działa bez zmian.
+Jedyny firmware projektu: `nadajnik/` wysyła pakiety ESP-NOW, `odbiornik/` liczy z nich CSI i wypisuje linie `CSI,...` / `RSSI,...` na port szeregowy, które czyta `python -m wifi_sensing monitor`.
 
-Wymagane ESP-IDF 5.x (zalecane 5.4 lub nowsze), płytki ESP32.
+Wymagane ESP-IDF 5.x (zalecane 5.4 lub nowsze), płytki ESP32. ESP-IDF v4.3 z instrukcji organizatorów nie wystarczy: brakuje w nim pól `payload`/`payload_len` w `wifi_csi_info_t`, z których korzysta odbiornik.
 
 ```powershell
 cd esp-idf\nadajnik

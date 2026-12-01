@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from . import __version__
-from .config import build_detectors, build_filters, config_from_metadata, legacy_detector_params
+from .config import build_detectors, build_filters, config_from_metadata
 from .events import (
     AlarmSink,
     CalibrationFileSink,
@@ -52,15 +52,14 @@ def recording_path(directory, name):
 
 def recording_metadata(cfg, source, note=None):
     """
-    Metadane nagrania. Stare klucze zostaja (stary ocena_nagrania.py dalej je
-    czyta); "config" to pelna konfiguracja, z ktorej korzysta odtworzenie.
+    Metadane nagrania; "config" to pelna konfiguracja, z ktorej korzysta
+    odtworzenie.
     """
     return {
         "start": datetime.now().isoformat(),
         "port": getattr(source, "port", None),
         "baudrate": getattr(source, "baudrate", None),
         "opis": note,
-        "detektor": legacy_detector_params(cfg),
         "klawisze_etykiet": LABEL_KEYS,
         "zrodlo": getattr(source, "source_id", None),
         "program": f"wifi_sensing {__version__}",

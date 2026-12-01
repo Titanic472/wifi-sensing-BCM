@@ -7,7 +7,7 @@ import pytest
 
 import adapters
 from live_runner import LiveScenario, run_live
-from synthetic import EMPTY, MOTION, STATIC
+from wifi_sensing.simulator import EMPTY, MOTION, STATIC
 
 pytestmark = pytest.mark.slow
 

@@ -9,7 +9,7 @@
 // odbiornika "razem" >> "od nadajnika" oznacza duzo obcego ruchu na kanale.
 #define CSI_WIFI_CHANNEL 6
 
-// Tempo nadawania. Python (detektor upadkow, kalibracja) zaklada ~10 pakietow/s,
+// Tempo nadawania. Python (okno detektora, kalibracja) zaklada ~10 pakietow/s,
 // a przy 115200 bodow linia CSI (~900 znakow) miesci sie z zapasem tylko do
 // ok. 12 pakietow/s. Wiecej = podnies tez CONFIG_ESP_CONSOLE_UART_BAUDRATE
 // w odbiorniku i --baudrate w Pythonie.

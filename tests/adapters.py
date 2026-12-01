@@ -1,9 +1,8 @@
 """
 Adapter: JEDYNE miejsce w testach regresji, ktore wola API produkcyjne.
 
-Testy i skrypt make_golden.py rozmawiaja tylko z ta warstwa. Od fazy 1
-adapter korzysta z pakietu `wifi_sensing`; zwracane struktury sa takie same
-jak w fazie 0, wiec oczekiwane wyniki w tests/data/ zostaja bez zmian.
+Testy i skrypt make_golden.py rozmawiaja tylko z ta warstwa, a ona korzysta
+z pakietu `wifi_sensing`.
 
 Kontrakt (nazwy w stylu angielskim, wartosci stanow bez zmian):
 

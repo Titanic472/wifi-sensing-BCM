@@ -1,8 +1,7 @@
 """
 Metryki skutecznosci detektora obecnosci: porownanie decyzji z etykietami.
 
-Port z dawnego ocena_nagrania.py (ta sama semantyka i te same liczby), ale
-dziala na obserwacjach z potoku (events.Trace).
+Dziala na obserwacjach z potoku (events.Trace).
 
 Dwa kroki:
     count_trace(trace, tolerance_s) -> surowe liczniki jednego nagrania

@@ -9,7 +9,6 @@ from wifi_sensing.config import (
     build_detectors,
     build_filters,
     config_from_metadata,
-    legacy_detector_params,
     load_config,
     merge_dict,
     read_toml,
@@ -66,7 +65,6 @@ def test_legacy_metadata_is_honoured():
     assert (cfg.calibration.delay_s, cfg.calibration.duration_s) == (2.0, 20.0)
     assert cfg.detectors.params["presence"] == {"window_s": 1.5, "margin": 2.0,
                                                 "percentile": 95.0, "confirmations": 4}
-    assert legacy_detector_params(cfg) == meta["detektor"]
     assert config_from_metadata({}) == Config()
 
 

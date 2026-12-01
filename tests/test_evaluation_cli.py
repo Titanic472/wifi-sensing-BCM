@@ -1,10 +1,7 @@
-"""Polecenie evaluate, nakladka ocena_nagrania.py i eksperymenty (na nagraniach wzorcowych)."""
+"""Polecenie evaluate i eksperymenty (na nagraniach wzorcowych)."""
 
 import csv
 import json
-import shutil
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -70,7 +67,7 @@ def test_evaluate_missing_file_reports_error(capsys):
     assert "[BLAD]" in capsys.readouterr().out
 
 
-def test_ocena_nagrania_wrapper_parses_old_flags():
+def test_evaluate_arguments_parse():
     from wifi_sensing.evaluation.commands import add_evaluate_arguments
     import argparse
     p = argparse.ArgumentParser()
@@ -82,20 +79,6 @@ def test_ocena_nagrania_wrapper_parses_old_flags():
     assert a.json == "w.json" and a.plot is True
     with pytest.raises(SystemExit):  # --calibration i --calib-recording wykluczaja sie
         p.parse_args(["a.tsv", "--calibration", "k.json", "--calib-recording", "x.tsv"])
-
-
-def test_ocena_nagrania_wrapper_runs(tmp_path):
-    rec = tmp_path / "enter_exit.tsv"
-    shutil.copy(GOLDEN, rec)
-    out = tmp_path / "w.json"
-    proc = subprocess.run(
-        [sys.executable, str(ROOT / "ocena_nagrania.py"), str(rec), "--tolerance", "3",
-         "--json", str(out), "--plot"],
-        capture_output=True, text=True, encoding="utf-8", cwd=tmp_path)
-    assert proc.returncode == 0, proc.stderr
-    assert "Dokladnosc (3 klasy)" in proc.stdout
-    assert (tmp_path / "enter_exit_ocena.png").exists()
-    assert out.exists()
 
 
 # ------------------------------------------------------------- experiment

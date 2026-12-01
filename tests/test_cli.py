@@ -1,4 +1,4 @@
-"""Testy linii polecen: parsowanie, nadpisania, simulate bez okna, nakladka."""
+"""Testy linii polecen: parsowanie, nadpisania, simulate bez okna."""
 
 import subprocess
 import sys
@@ -95,14 +95,6 @@ def test_simulate_headless_records_and_replays(tmp_path, capsys):
     trace = replay_recording(recordings[0]).trace
     assert trace.transitions == trace.live_transitions
     assert trace.transitions[0][1:] == ("PUSTO", "OBECNOSC_RUCH")
-
-
-def test_wrapper_script_help():
-    result = subprocess.run([sys.executable, str(ROOT / "analiza_danych.py"), "--help"],
-                            capture_output=True, text=True, cwd=ROOT, timeout=60)
-    assert result.returncode == 0
-    for flag in OLD_FLAGS[::2]:
-        assert flag in result.stdout
 
 
 def test_package_imports_without_matplotlib_and_pyserial():

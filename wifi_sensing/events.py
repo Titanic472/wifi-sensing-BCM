@@ -19,8 +19,6 @@ Zdarzenia z odtwarzanego nagrania (sender "recording"):
     recorded_mark         {"name", "data"} - znaczniki wyjsciowe z przebiegu na zywo
 Zdarzenia detektora obecnosci (sender "presence"):
     state_change          {"previous", "state", "motion_score", "deviation_score", "window"}
-Zdarzenia detektora naglej zmiany (sender "fall"):
-    fall                  {"deviation", "baseline", "threshold", "mean_amplitude", "mode", "window"}
 """
 
 from __future__ import annotations
@@ -169,15 +167,9 @@ class ConsoleSink:
             self.log(f"[STAT] Odebrano {self._frames} pakietow, predkosc: {rate:.1f} pakietow/s")
 
 
-def fall_message(event):
-    d = event.data
-    return (f"odchylenie {d['deviation']:.2f} (prog {d['threshold']:.2f}, "
-            f"linia bazowa {d['baseline']:.2f}, tryb {d['mode']})")
-
-
 class AlarmSink:
     """
-    Alarm przy przejsciu z PUSTO do obecnosci i przy zdarzeniu "fall". Tu mozna dodac SMS,
+    Alarm przy przejsciu z PUSTO do obecnosci. Tu mozna dodac SMS,
     powiadomienia push albo bota Telegram (jako osobny odbiorca).
     """
 
@@ -188,9 +180,6 @@ class AlarmSink:
         if is_alarm(event):
             self.log(f"[ALARM {clock_text(event.time)}] Wykryto obecnosc w pomieszczeniu! "
                      f"{state_message(event)}")
-        elif event.sender == "fall" and event.kind == "fall":
-            self.log(f"[ALARM {clock_text(event.time)}] Mozliwy upadek (nagla zmiana sygnalu)! "
-                     f"{fall_message(event)}")
 
 
 class JsonEventSink:
@@ -200,7 +189,7 @@ class JsonEventSink:
     `recent_frames` i `label` (potok).
     """
 
-    def __init__(self, events_dir, frames, log=print, kinds=("state_change", "fall")):
+    def __init__(self, events_dir, frames, log=print, kinds=("state_change",)):
         self.events_dir = Path(events_dir)
         self.frames = frames
         self.log = log
@@ -218,9 +207,6 @@ class JsonEventSink:
                 "motion_score": d["motion_score"],
                 "deviation_score": d["deviation_score"],
             }
-        elif event.sender == "fall" and event.kind == "fall":
-            event_type = "fall"
-            extra = {k: d[k] for k in ("deviation", "baseline", "threshold", "mode")}
         else:
             event_type = f"{event.sender}_{event.kind}"
             extra = {"sender": event.sender, "kind": event.kind, "details": d}

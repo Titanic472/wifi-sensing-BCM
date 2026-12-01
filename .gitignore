@@ -2,6 +2,6 @@
 __pycache__/
 *.py[cod]
 
-# Dane generowane przez analiza_danych.py
+# Dane generowane przez python -m wifi_sensing
 zdarzenia/
 kalibracje/

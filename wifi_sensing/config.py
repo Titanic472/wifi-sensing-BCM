@@ -69,10 +69,6 @@ class DetectorsConfig:
     enabled: List[str] = field(default_factory=lambda: ["presence"])
     params: Dict[str, Dict[str, Any]] = field(default_factory=lambda: {
         "presence": {"window_s": 1.0, "margin": 1.5, "percentile": 99.0, "confirmations": 3},
-        # Parametry detektora naglej zmiany; wlaczany tylko przez enabled
-        "fall": {"mode": "relative", "threshold": 3.0, "sigma_k": 5.0, "min_fraction": 0.25,
-                 "baseline_frames": 50, "min_frames": 10, "confirm_frames": 2,
-                 "cooldown_s": 5.0, "max_freeze_s": 30.0},
     })
 
 
@@ -269,21 +265,6 @@ LEGACY_DETECTOR_KEYS = {
     "percentyl": "detectors.presence.percentile",
     "potwierdzenia": "detectors.presence.confirmations",
 }
-
-
-def legacy_detector_params(cfg):
-    """Parametry w starym ukladzie (klucz "detektor" w metadanych nagrania)."""
-    if "presence" not in cfg.detectors.enabled:
-        return None
-    p = cfg.component_params("detectors", "presence")
-    return {
-        "czas_kalibracji_s": cfg.calibration.duration_s,
-        "opoznienie_kalibracji_s": cfg.calibration.delay_s,
-        "okno_s": p.get("window_s"),
-        "margines": p.get("margin"),
-        "percentyl": p.get("percentile"),
-        "potwierdzenia": p.get("confirmations"),
-    }
 
 
 def config_from_metadata(metadata):

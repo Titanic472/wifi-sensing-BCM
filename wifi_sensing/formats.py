@@ -4,7 +4,7 @@ Formaty danych: linie CSI z odbiornika, pliki nagran i pliki kalibracji.
 Plik nagrania (.tsv, UTF-8), wersja 1:
 
     # WIFI-CSI-NAGRANIE v1
-    # {"start": "...", "port": "COM4", "detektor": {...}, "config": {...}}
+    # {"start": "...", "port": "COM4", "config": {...}}
     1733059200.123456<TAB>LABEL<TAB>PUSTO
     1733059200.150001<TAB>RAW<TAB>CSI,12345,3,-7,...
     1733059200.150120<TAB>RAW<TAB>RSSI,12345,-40
@@ -221,47 +221,12 @@ def read_recording(path):
 
 # --------------------------------------------------------------- kalibracje
 #
-# Plik kalibracji w wersji 2 (JSON):
+# Plik kalibracji (JSON):
 #   {"format": "wifi-sensing-kalibracja", "version": 2, "created": "...",
 #    "context": {...}, "filters": {nazwa: {...}}, "detectors": {nazwa: {...}}}
-# Wersja 1 (stary DetektorObecnosci) to plaski slownik z polskimi kluczami
-# (dlugosc, maska, profil, ...). Czytamy obie.
-
-def is_calibration_v1(data):
-    return isinstance(data, dict) and "dlugosc" in data and "maska" in data
-
-
-def calibration_from_v1(d):
-    """Kalibracja w starym formacie -> wersja 2 (maska, normalizacja, obecnosc)."""
-    return {
-        "format": CALIBRATION_FORMAT,
-        "version": CALIBRATION_VERSION,
-        "created": d.get("utworzono"),
-        "context": {"rate": float(d["pakiety_na_s"])},
-        "filters": {
-            "subcarrier_mask": {"length": int(d["dlugosc"]),
-                                "mask": [int(bool(v)) for v in d["maska"]]},
-            "agc_normalization": {},
-        },
-        "detectors": {
-            "presence": {
-                "window": int(d["okno"]),
-                "step": int(d["krok"]),
-                "profile": list(d["profil"]),
-                "std": list(d["odchylenie"]),
-                "motion_threshold": float(d["prog_ruchu"]),
-                "deviation_threshold": float(d["prog_odchylenia"]),
-                "packets_per_s": float(d["pakiety_na_s"]),
-                "n_frames": int(d["liczba_pakietow"]),
-            },
-        },
-    }
-
 
 def normalize_calibration(data):
-    """Slownik kalibracji (v1 albo v2) -> v2. ValueError, gdy format nieznany."""
-    if is_calibration_v1(data):
-        return calibration_from_v1(data)
+    """Sprawdza slownik kalibracji i go zwraca. ValueError, gdy format nieznany."""
     if (isinstance(data, dict) and data.get("format") == CALIBRATION_FORMAT
             and isinstance(data.get("filters"), dict)
             and isinstance(data.get("detectors"), dict)):

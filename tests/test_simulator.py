@@ -31,7 +31,7 @@ def fingerprint(segments, seed, rate, extras, duration):
 
 
 def test_same_output_as_before_the_move():
-    # Odciski policzone na tests/synthetic.py z fazy 0 (przed przeniesieniem do pakietu)
+    # Odciski generatora z chwili powstania nagran wzorcowych (tests/data/)
     assert fingerprint([(0, EMPTY), (5, MOTION), (10, STATIC), (15, EMPTY)], 7, 10.0, True, 30) == (
         321, "a89558debc18f13fd3cb7fd45506bb99fc40fe1bf044d30d12c53bec1ad2fd94")
     assert fingerprint([(0, EMPTY), (3, MOTION)], 3, 20.0, False, 10) == (
@@ -47,11 +47,6 @@ def test_golden_raw_lines_come_from_generator(name, segments, seed, extras):
     raw = [e.payload for e in entries if e.kind == "RAW"]
     stream = SyntheticLineStream(SyntheticCSI(segments, seed=seed), extras=extras, seed=seed)
     assert [stream.next_line() for _ in raw] == raw
-
-
-def test_re_export_from_tests_package():
-    import synthetic
-    assert synthetic.SyntheticCSI is SyntheticCSI
 
 
 def test_source_unpaced_is_deterministic():

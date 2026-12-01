@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 from pathlib import Path
 
 from ..config import ConfigError
@@ -147,14 +146,3 @@ def register_experiment(subparsers):
     add_experiment_arguments(p)
     p.set_defaults(func=run_experiment_command)
     return p
-
-
-def evaluate_main(argv=None, prog=None):
-    """Samo polecenie evaluate (dla nakladki ocena_nagrania.py)."""
-    from ..cli import force_utf8
-    force_utf8()
-    parser = argparse.ArgumentParser(
-        prog=prog, description="Ocena wykrywania obecnosci na nagraniach z analiza_danych.py "
-                               "--record (to samo co: python -m wifi_sensing evaluate)")
-    add_evaluate_arguments(parser)
-    return run_evaluate(parser.parse_args(argv))

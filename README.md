@@ -43,6 +43,8 @@ Pierwsza komenda otwiera okno wykresow. Druga dziala bez okna i bez czekania w c
 
 ### Praca z plytkami
 
+Firmware nadajnika i odbiornika jest w `esp-idf/` (kompilacja i wgrywanie: `esp-idf/README.md`).
+
 Odbiornik ESP32 podlacz kablem USB z transmisja danych i podaj jego port szeregowy:
 
 ```powershell
@@ -52,12 +54,6 @@ python -m wifi_sensing monitor --port /dev/cu.usbserial-XXXX  # macOS (np. cu.us
 ```
 
 Port mozna tez wpisac na stale jako `port` w sekcji `[serial]` pliku konfiguracji (patrz "Konfiguracja"). Gdy nie ma go ani tam, ani w `--port`, program wypisuje dostepne porty i konczy. Na kazdym systemie mozna je sprawdzic poleceniem `python -m serial.tools.list_ports -v`.
-
-`analiza_danych.py` to zgodna nakladka na `monitor`, z tymi samymi opcjami:
-
-```powershell
-python analiza_danych.py --port COM3
-```
 
 Przebieg:
 
@@ -85,7 +81,7 @@ Opcja `--no-gui` wylacza okno wykresow i zostawia sam wynik w konsoli.
 `--record NAZWA` zapisuje kazda surowa linie z odbiornika (CSI, RSSI, logi), etykiety i znaczniki kalibracji do `nagrania/NAZWA_<data>.tsv`. Bez nazwy plik nazywa sie `nagranie_<data>.tsv`.
 
 ```powershell
-python analiza_danych.py --port COM3 --record wejscie_wyjscie --note "2 osoby, bez zaklocen"
+python -m wifi_sensing monitor --port COM3 --record wejscie_wyjscie --note "2 osoby, bez zaklocen"
 ```
 
 - `--note TEKST`: opis scenariusza zapisywany w nagraniu
@@ -101,8 +97,6 @@ python -m wifi_sensing evaluate "nagrania/*.tsv" --json wyniki.json --plot
 python -m wifi_sensing evaluate nagrania/x.tsv --margin 2 --window 2
 python -m wifi_sensing evaluate nagrania/x.tsv --calib-recording nagrania/pusty.tsv
 ```
-
-`ocena_nagrania.py` to nakladka na `evaluate`, z tymi samymi opcjami (`python ocena_nagrania.py nagrania/x.tsv`).
 
 Najwazniejsze opcje:
 
@@ -154,15 +148,6 @@ Kolejnosc (kazda kolejna warstwa nadpisuje poprzednia):
 3. plik podany przez `--config` (moze zawierac tylko czesc kluczy)
 4. opcje z linii polecen
 
-Eksperymentalny detektor upadkow jest domyslnie wylaczony. Wlaczenie w pliku podanym przez `--config`:
-
-```toml
-[detectors]
-enabled = ["presence", "fall"]
-```
-
-Detektor upadkow to heurystyka reagujaca na nagla zmiane sygnalu, a nie zwalidowany klasyfikator upadkow. Nie wymaga kalibracji. Parametry (`mode`, `threshold`, `sigma_k`, ...) sa w sekcji `[detectors.fall]`.
-
 ### Testy
 
 ```powershell
@@ -196,12 +181,11 @@ Szczegolowy opis architektury: `docs/ARCHITEKTURA.md`.
   - `model.py`: typy danych (ramka, zdarzenie, stany, komendy)
   - `config.py`: konfiguracja i wczytanie TOML
   - `filters.py`: filtry sygnalu (maska podnosnych, normalizacja AGC)
-  - `detectors/`: detektory (`presence.py` obecnosc, `fall.py` upadki, wylaczony domyslnie)
+  - `detectors/`: detektory (`presence.py` obecnosc)
   - `evaluation/`: ocena i eksperymenty (`replay.py`, `metrics.py`, `report.py`, `plots.py`, `experiments.py`, `commands.py`)
   - `simulator.py`: syntetyczny generator CSI
   - `gui.py`: wykresy na zywo (matplotlib)
 - `configs/default.toml`: domyslna konfiguracja
-- `analiza_danych.py`, `ocena_nagrania.py`: nakladki zgodnosci na `monitor` i `evaluate`
 - `tests/`: testy `pytest` i nagrania wzorcowe
-- `nadajnik/`, `odbiornik/`: firmware ESP32 (Arduino) nadajnika i odbiornika
+- `esp-idf/`: firmware ESP32 (ESP-IDF) nadajnika i odbiornika, opis w `esp-idf/README.md`
 - `kosz/`: nieuzywane pliki
