@@ -1,0 +1,18 @@
+[package]
+name = "wifi-eval"
+description = "Ocena skutecznosci detektora i eksperymenty (evaluate, experiment)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "wifi_eval"
+
+[dependencies]
+wifi-sensing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+glob.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

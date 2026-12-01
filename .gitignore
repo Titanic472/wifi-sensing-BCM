@@ -5,3 +5,6 @@ __pycache__/
 # Dane generowane przez python -m wifi_sensing
 zdarzenia/
 kalibracje/
+
+# Rust
+/target/

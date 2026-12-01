@@ -1,0 +1,22 @@
+[package]
+name = "wifi-sensing"
+description = "Wykrywanie obecnosci na podstawie CSI z ESP32: potok, filtry, detektory, formaty, zrodla"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "wifi_sensing"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+chrono.workspace = true
+rand.workspace = true
+rand_distr.workspace = true
+rand_pcg.workspace = true
+serialport.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

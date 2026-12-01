@@ -6,42 +6,48 @@ libki:
 esp-csi
 git clone https://github.com/espressif/esp-csi
 
-## Wifi Sensing - analiza CSI (Python)
+## Wifi Sensing - analiza CSI (Rust)
 
-Program czyta dane CSI z odbiornika ESP32, wykrywa obecnosc w pomieszczeniu i pozwala nagrywac oraz oceniac skutecznosc detektora. Ten sam kod dziala na zywo, na nagraniach i na symulatorze.
+Program czyta dane CSI z odbiornika ESP32, wykrywa obecnosc w pomieszczeniu, pokazuje wynik w panelu w przegladarce, steruje latarka telefonu i pozwala nagrywac oraz oceniac skutecznosc detektora. Ten sam kod dziala na zywo, na nagraniach i na symulatorze.
+
+Backend jest napisany w Rust (wczesniej Python). Formaty nagran (`.tsv` v1), plikow kalibracji (JSON, wersja 3) i konfiguracji (TOML) sa bez zmian, wiec nagrania i kalibracje z wersji Python dzialaja dalej.
 
 ### Instalacja
 
-Polecenia uruchamiaj z katalogu glownego repozytorium (pakiet `wifi_sensing` nie jest instalowany do systemu).
+Potrzebny jest Rust (kompilator `rustc` i `cargo`, wersja 1.77 lub nowsza).
 
-Windows (PowerShell):
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt   # tylko do testow
-```
-
-Linux / macOS:
+macOS (Homebrew):
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m pip install -r requirements-dev.txt             # tylko do testow
+brew install rust
 ```
 
-Zalecany Python 3.11 lub nowszy. Na starszych wersjach instalowany jest `tomli` (patrz tabela zaleznosci).
+Linux / macOS (rustup, oficjalny instalator):
 
-Do uruchomienia `demo_visualiser/app.py` potrzebny jest `tkinter`, ktory jest czescia interpretera Pythona, a nie pakietem pip. Na Ubuntu/Debian zainstaluj go poleceniem `sudo apt install python3-tk`; na macOS z Pythonem z Homebrew uzyj `brew install python-tk@<wersja>`. Dostepnosc mozna sprawdzic poleceniem `python -c "import tkinter"`.
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+Windows: pobierz i uruchom `rustup-init.exe` z [rustup.rs](https://rustup.rs) (wymaga Visual Studio Build Tools z "Desktop development with C++").
+
+Na Linuksie biblioteka portu szeregowego potrzebuje `libudev` i `pkg-config`: `sudo apt install libudev-dev pkg-config` (Ubuntu/Debian).
+
+Kompilacja (z katalogu glownego repozytorium, pierwsza trwa 1-3 min):
+
+```bash
+cargo build --release
+```
+
+Program to jeden plik `target/release/wifi-sensing` (Windows: `target\release\wifi-sensing.exe`). Polecenia uruchamiaj z katalogu glownego repozytorium: stamtad czytany jest `configs/default.toml` i tam powstaja foldery `zdarzenia/`, `kalibracje/`, `nagrania/`. Zamiast `target/release/wifi-sensing ...` mozna pisac `cargo run --release -- ...`.
 
 ### Szybki start bez sprzetu
 
-```powershell
-python -m wifi_sensing simulate
-python -m wifi_sensing simulate --no-gui --speed 10 --duration 100 --record demo
+```bash
+cargo run --release -- simulate
+cargo run --release -- simulate --no-gui --speed 10 --duration 100 --record demo
 ```
 
-Pierwsza komenda otwiera okno wykresow. Druga dziala bez okna i bez czekania w czasie rzeczywistym: `--speed 10` przyspiesza symulacje 10 razy, `--duration 100` konczy po 100 s symulowanego czasu, a `--record demo` zapisuje nagranie do `nagrania/`.
+Pierwsza komenda uruchamia symulator i otwiera panel w przegladarce (`http://localhost:8080`). Druga dziala bez panelu i bez czekania w czasie rzeczywistym: `--speed 10` przyspiesza symulacje 10 razy, `--duration 100` konczy po 100 s symulowanego czasu, a `--record demo` zapisuje nagranie do `nagrania/`.
 
 ### Praca z plytkami
 
@@ -49,13 +55,15 @@ Firmware nadajnika i odbiornika jest w `esp-idf/` (kompilacja i wgrywanie: `esp-
 
 Odbiornik ESP32 podlacz kablem USB z transmisja danych i podaj jego port szeregowy:
 
-```powershell
-python -m wifi_sensing monitor --port COM3                  # Windows
-python -m wifi_sensing monitor --port /dev/ttyUSB0          # Linux
-python -m wifi_sensing monitor --port /dev/cu.usbserial-XXXX  # macOS (np. cu.usbserial-* albo cu.SLAB_USBtoUART)
+```bash
+wifi-sensing monitor --port COM3                    # Windows
+wifi-sensing monitor --port /dev/ttyUSB0            # Linux
+wifi-sensing monitor --port /dev/cu.usbserial-XXXX  # macOS (np. cu.usbserial-* albo cu.SLAB_USBtoUART)
 ```
 
-Port mozna tez wpisac na stale jako `port` w sekcji `[serial]` pliku konfiguracji (patrz "Konfiguracja"). Gdy nie ma go ani tam, ani w `--port`, program wypisuje dostepne porty i konczy. Na kazdym systemie mozna je sprawdzic poleceniem `python -m serial.tools.list_ports -v`.
+(`wifi-sensing` = `target/release/wifi-sensing` albo `cargo run --release --`.)
+
+Port mozna tez wpisac na stale jako `port` w sekcji `[serial]` pliku konfiguracji (patrz "Konfiguracja"). Gdy nie ma go ani tam, ani w `--port`, program wypisuje dostepne porty i konczy.
 
 Predkosc portu to domyslnie 921600 bodow, tak jak w odbiorniku (`esp-idf/odbiornik/sdkconfig.defaults`). Zmiana po jednej stronie wymaga zmiany po drugiej (`--baudrate` albo `[serial] baudrate`). Pierwsze linie po starcie plytki (ROM ESP32 nadaje na 115200) pojawiaja sie w konsoli jako nieczytelne `[ESP32] ...`; to normalne.
 
@@ -67,9 +75,35 @@ Przebieg:
    - `OBECNOSC_RUCH`
    - `OBECNOSC_BEZ_RUCHU`
 
-Gdy program nie nadaza czytac danych z odbiornika, konsola pokazuje `[UWAGA] Program nie nadaza za odbiornikiem` (opoznienie wzgledem czasu ESP32 ponad 1 s). Stan i etykiety sa wtedy przesuniete w czasie wzgledem tego, co dzieje sie w pokoju.
+Gdy program nie nadaza czytac danych z odbiornika, konsola i panel pokazuja ostrzezenie `Program nie nadaza za odbiornikiem` (opoznienie wzgledem czasu ESP32 ponad 1 s). Stan i etykiety sa wtedy przesuniete w czasie wzgledem tego, co dzieje sie w pokoju.
 
 Kalibracje zapisane przez wczesniejsze wersje programu (inna normalizacja i cechy) sa odrzucane z komunikatem: trzeba skalibrowac od nowa.
+
+### Panel webowy
+
+`monitor` i `simulate` domyslnie uruchamiaja panel w przegladarce (styl liquid glass): stan (PUSTO / RUCH / BEZ RUCHU) i postep kalibracji, wykres ruchu i odchylenia wzgledem progu, przewijany spektrogram CSI z ostatnich 30 s, telemetria (pakiety/s, RSSI, ramki, opoznienie odbioru) i log zdarzen. Frontend (`frontend/static/`, HTML/CSS/JS bez budowania) jest wbudowany w program w wersji `--release`.
+
+Klawisze w panelu (sa tez przyciski):
+
+- `k`: ponowna kalibracja
+- `0`, `1`, `2`: etykieta prawdziwego stanu pokoju (pusto / ruch / bez ruchu)
+
+Opcje panelu:
+
+- `--http-port PORT`: port panelu (domyslnie 8080)
+- `--http-host ADRES`: domyslnie `127.0.0.1`; `0.0.0.0` udostepnia panel w sieci lokalnej (np. na telefonie)
+- `--no-browser`: nie otwieraj przegladarki automatycznie (panel dziala)
+- `--no-gui`: bez panelu i bez latarki, tylko konsola; program konczy sie razem ze zrodlem danych
+- `--torch-port PORT`: port strony latarki telefonu (domyslnie 8765)
+- `--no-torch`: nie uruchamiaj latarki telefonu
+
+Panel steruje tez latarka telefonu (patrz "Phone torch"): gdy detektor wykryje czlowieka (`OBECNOSC_RUCH` albo `OBECNOSC_BEZ_RUCHU`), latarka zapala sie od razu. Gdy nikogo nie ma (takze w czasie kalibracji), latarka gasnie po 10 s od ostatniej obecnosci, jesli nikt sie w tym czasie nie pojawi. Czas liczony jest z backendu, wiec w symulatorze z `--speed` skaluje sie razem z reszta.
+
+Wyniki zapisywane sa w folderach:
+
+- `zdarzenia/`: zmiany stanu i alarmy (JSON)
+- `kalibracje/`: kalibracje (JSON). Mozna je wczytac ponownie opcja `--load-calibration kalibracje/<plik>.json`
+- `nagrania/`: nagrania (patrz nizej)
 
 ### Przetwarzanie sygnalu
 
@@ -80,39 +114,28 @@ Kalibracje zapisane przez wczesniejsze wersje programu (inna normalizacja i cech
    - odchylenie od pustego pokoju: roznica sredniego profilu w oknie i profilu z kalibracji, w jednostkach odchylenia z kalibracji.
 4. **Progi**: percentyl cech z kalibracji (`percentile`, domyslnie 99) razy margines (`margin`, domyslnie 1,5). Ruch ponad progiem daje `OBECNOSC_RUCH`, w przeciwnym razie odchylenie ponad progiem daje `OBECNOSC_BEZ_RUCHU`. Zmiana stanu wymaga `confirmations` (domyslnie 3) zgodnych ocen z rzedu.
 
-Klawisze w oknie wykresow:
-
-- `k`: ponowna kalibracja
-- `0`, `1`, `2`: etykieta prawdziwego stanu pokoju (pusto / ruch / bez ruchu)
-
-Wyniki zapisywane sa w folderach:
-
-- `zdarzenia/`: zmiany stanu i alarmy (JSON)
-- `kalibracje/`: kalibracje (JSON). Mozna je wczytac ponownie opcja `--load-calibration kalibracje/<plik>.json`
-- `nagrania/`: nagrania (patrz nizej)
-
-Opcja `--no-gui` wylacza okno wykresow i zostawia sam wynik w konsoli.
+Obliczenia (sumy, mediana, percentyl, odchylenie) odtwarzaja numpy z wersji Python, wiec nagrania wzorcowe daja te same progi i decyzje.
 
 ### Nagrywanie i etykiety
 
 `--record NAZWA` zapisuje kazda surowa linie z odbiornika (CSI, RSSI, logi), etykiety i znaczniki kalibracji do `nagrania/NAZWA_<data>.tsv`. Bez nazwy plik nazywa sie `nagranie_<data>.tsv`.
 
-```powershell
-python -m wifi_sensing monitor --port COM3 --record wejscie_wyjscie --note "2 osoby, bez zaklocen"
+```bash
+wifi-sensing monitor --port COM3 --record wejscie_wyjscie --note "2 osoby, bez zaklocen"
 ```
 
 - `--note TEKST`: opis scenariusza zapisywany w nagraniu
 - `--label STAN`: poczatkowa etykieta prawdziwego stanu (`PUSTO`, `OBECNOSC_RUCH`, `OBECNOSC_BEZ_RUCHU`)
-- klawisze `0`, `1`, `2` w czasie nagrywania: zmiana etykiety, gdy zmienia sie prawdziwy stan pokoju
+- klawisze `0`, `1`, `2` w panelu w czasie nagrywania: zmiana etykiety, gdy zmienia sie prawdziwy stan pokoju
 
 Etykiety sa potrzebne do oceny: bez nich nie ma z czym porownac decyzji detektora.
 
 ### Ocena skutecznosci
 
-```powershell
-python -m wifi_sensing evaluate "nagrania/*.tsv" --json wyniki.json --plot
-python -m wifi_sensing evaluate nagrania/x.tsv --margin 2 --window 2
-python -m wifi_sensing evaluate nagrania/x.tsv --calib-recording nagrania/pusty.tsv
+```bash
+wifi-sensing evaluate "nagrania/*.tsv" --json wyniki.json --plot
+wifi-sensing evaluate nagrania/x.tsv --margin 2 --window 2
+wifi-sensing evaluate nagrania/x.tsv --calib-recording nagrania/pusty.tsv
 ```
 
 Najwazniejsze opcje:
@@ -122,7 +145,7 @@ Najwazniejsze opcje:
 - `--window`, `--margin`, `--confirmations`, `--percentile`: nadpisz parametry detektora obecnosci
 - `--tolerance S`: ile sekund po zmianie etykiety nie oceniac (domyslnie 3 s)
 - `--json PLIK`: zapisz wyniki do JSON
-- `--plot` / `--plot-dir FOLDER`: zapisz wykres `<nagranie>_ocena.png`
+- `--plot` / `--plot-dir FOLDER`: zapisz wykres `<nagranie>_ocena.svg` (otwiera sie w przegladarce)
 
 Znaczenie metryk:
 
@@ -140,8 +163,8 @@ Sprawdzenie zgodnosci: gdy parametry i kalibracja nie sa nadpisane, ocena odtwar
 
 ### Eksperymenty (R&D)
 
-```powershell
-python -m wifi_sensing experiment "nagrania/*.tsv" --grid detectors.presence.margin=1.5,2,3 --grid detectors.presence.window_s=1,2 --out-md wyniki.md --out-csv wyniki.csv --json wyniki.json
+```bash
+wifi-sensing experiment "nagrania/*.tsv" --grid detectors.presence.margin=1.5,2,3 --grid detectors.presence.window_s=1,2 --out-md wyniki.md --out-csv wyniki.csv --json wyniki.json
 ```
 
 - `--grid KLUCZ=W1,W2,...`: klucz konfiguracji i wartosci do sprawdzenia. Opcje mozna powtarzac, a program sprawdza wszystkie kombinacje.
@@ -154,85 +177,46 @@ Tabele w Markdown mozna wkleic do README jako wyniki eksperymentu.
 
 Ustawienia domyslne sa w `configs/default.toml`. Wlasny plik z wybranymi kluczami podaje sie opcja `--config`:
 
-```powershell
-python -m wifi_sensing monitor --port COM3 --config moja_konfiguracja.toml
+```bash
+wifi-sensing monitor --port COM3 --config moja_konfiguracja.toml
 ```
 
 Kolejnosc (kazda kolejna warstwa nadpisuje poprzednia):
 
-1. wartosci domyslne w `wifi_sensing/config.py`
+1. wartosci domyslne w `crates/wifi-sensing/src/config.rs`
 2. `configs/default.toml`
 3. plik podany przez `--config` (moze zawierac tylko czesc kluczy)
 4. opcje z linii polecen
 
+Pelna lista opcji: `wifi-sensing <polecenie> --help`.
+
 ### Testy
 
-```powershell
-python -m pytest -q
-python -m pytest -q -m "not slow"
+```bash
+cargo test --workspace
 ```
 
-Testy `slow` dzialaja w czasie rzeczywistym (kilkanascie sekund). Nagrania wzorcowe w `tests/data/` (syntetyczne, z symulatora) sluza do testow regresji. Nie regeneruj ich (`tests/make_golden.py`, ok. 5 min), chyba ze zespol zdecyduje, ze zachowanie detektora ma sie zmienic. Ostatnio przegenerowane po zmianie cechy ruchu na MAD.
-
-### Zaleznosci i licencje
-
-| Biblioteka | Link | Licencja |
-| --- | --- | --- |
-| numpy | [numpy.org](https://numpy.org) | BSD-3-Clause |
-| matplotlib | [matplotlib.org](https://matplotlib.org) | Matplotlib License (PSF-based, zgodna z BSD) |
-| pyserial | [github.com/pyserial/pyserial](https://github.com/pyserial/pyserial) | BSD-3-Clause |
-| tomli | [github.com/hukkin/tomli](https://github.com/hukkin/tomli) | MIT; tylko Python < 3.11 |
-| pytest | [pytest.org](https://pytest.org) | MIT; tylko zaleznosci deweloperskie |
+Nagrania wzorcowe w `tests/data/` (syntetyczne, wygenerowane wersja Python) sluza do testow regresji: odtworzenie musi dac dokladnie te same zmiany stanu, progi i metryki co w `*.expected.json`. Nie zmieniaj ich, chyba ze zespol zdecyduje, ze zachowanie detektora ma sie zmienic.
 
 ### Struktura kodu
 
 Szczegolowy opis architektury: `docs/ARCHITEKTURA.md`.
 
-- `wifi_sensing/`: pakiet (`python -m wifi_sensing`)
-  - `cli.py`: opcje linii polecen i polecenia `monitor`, `simulate`, `evaluate`, `experiment`
-  - `app.py`: skladanie monitoringu na zywo, nagrywania i odtwarzania
-  - `pipeline.py`: przetwarzanie ramek: filtry, detektory, kalibracja
-  - `events.py`: zdarzenia i odbiorcy (konsola, JSON, alarm, nagrywanie)
-  - `sources.py`: zrodla danych (port szeregowy, nagranie, symulator)
-  - `formats.py`: parser linii CSI, zapis i odczyt nagran i kalibracji
-  - `model.py`: typy danych (ramka, zdarzenie, stany, komendy)
-  - `config.py`: konfiguracja i wczytanie TOML
-  - `filters.py`: filtry sygnalu (maska podnosnych, normalizacja AGC)
-  - `detectors/`: detektory (`presence.py` obecnosc)
-  - `evaluation/`: ocena i eksperymenty (`replay.py`, `metrics.py`, `report.py`, `plots.py`, `experiments.py`, `commands.py`)
-  - `simulator.py`: syntetyczny generator CSI
-  - `gui.py`: wykresy na zywo (matplotlib)
+- `Cargo.toml`: workspace
+- `crates/wifi-sensing/`: biblioteka (potok, filtry, detektory, formaty, konfiguracja, zrodla, symulator, monitor)
+- `crates/wifi-eval/`: ocena i eksperymenty (`evaluate`, `experiment`)
+- `crates/wifi-panel/`: panel webowy (HTTP + SSE), most potok -> przegladarka, latarka telefonu
+- `crates/wifi-cli/`: program `wifi-sensing` (linia polecen)
+- `frontend/static/`: panel (HTML/CSS/JS)
+- `torch.html`: strona latarki dla telefonu
 - `configs/default.toml`: domyslna konfiguracja
-- `tests/`: testy `pytest` i nagrania wzorcowe
+- `tests/data/`: nagrania wzorcowe i oczekiwane wyniki
 - `esp-idf/`: firmware ESP32 (ESP-IDF) nadajnika i odbiornika, opis w `esp-idf/README.md`
 - `kosz/`: nieuzywane pliki
 
-## Panel webowy (frontend)
-
-Szybki panel w przegladarce (styl liquid glass), zamiennik okna wykresow matplotlib. Frontend jest w `frontend/` i korzysta z pakietu `wifi_sensing` jako biblioteki; backend sie nie zmienia, a `python -m wifi_sensing ...` dziala jak dotad. Bez nowych zaleznosci (biblioteka standardowa Pythona + HTML/CSS/JS bez budowania).
-
-```bash
-python -m frontend simulate                     # symulator, otwiera przegladarke
-python -m frontend monitor --port /dev/ttyUSB0  # na zywo z odbiornika (Windows: --port COM3)
-```
-
-Opcje sa takie same jak w `python -m wifi_sensing monitor/simulate` (np. `--record`, `--load-calibration`, `--speed`), a do tego:
-
-- `--http-port PORT`: port panelu (domyslnie 8080)
-- `--http-host ADRES`: domyslnie `127.0.0.1`; `0.0.0.0` udostepnia panel w sieci lokalnej (np. na telefonie)
-- `--no-browser` (albo `--no-gui`): nie otwieraj przegladarki automatycznie
-- `--torch-port PORT`: port strony latarki telefonu (domyslnie 8765)
-- `--no-torch`: nie uruchamiaj latarki telefonu
-
-Panel steruje tez latarka telefonu (`phone_torch.py`, patrz "Phone torch"): gdy detektor wykryje czlowieka (`OBECNOSC_RUCH` albo `OBECNOSC_BEZ_RUCHU`), latarka zapala sie od razu. Gdy nikogo nie ma (takze w czasie kalibracji), latarka gasnie po 10 s od ostatniej obecnosci, jesli nikt sie w tym czasie nie pojawi. Czas liczony jest z backendu, wiec w symulatorze z `--speed` skaluje sie razem z reszta. Telefon podlacza sie tak samo jak przy `phone_torch.py`: `adb reverse tcp:8765 tcp:8765`, potem `http://localhost:8765` w Chrome i **Start**. Strona latarki uzywa tego samego adresu co panel (`--http-host`).
-
-Panel pokazuje stan (PUSTO / RUCH / BEZ RUCHU) i postep kalibracji, wykres ruchu i odchylenia wzgledem progu, przewijany spektrogram CSI z ostatnich 30 s, telemetrie (pakiety/s, RSSI, ramki, opoznienie odbioru) i log zdarzen. Klawisze jak w oknie wykresow: `k` = kalibracja, `0`/`1`/`2` = etykieta pusto / ruch / bez ruchu (sa tez przyciski).
-
-Testy panelu: `python -m pytest -q frontend/tests`.
-
 ## Demo visualiser
 
-A window whose background is white when someone is present (`anybody_here = True`) and black otherwise:
+A window whose background is white when someone is present (`anybody_here = True`) and black otherwise (standalone Python + tkinter demo, not connected to the detector):
 
 ```bash
 python demo_visualiser/app.py
@@ -240,7 +224,7 @@ python demo_visualiser/app.py
 
 ## Phone torch (demo alarm light)
 
-`phone_torch.py` turns an Android phone's torch on and off from Python. It uses only the Python standard library. The phone runs a web page (`torch.html`) in Chrome, connected to the laptop over USB.
+An Android phone's torch follows the presence detector. The phone runs a web page (`torch.html`) in Chrome, connected to the laptop over USB.
 
 1. On the phone, enable **Developer options → USB debugging** and plug it into the laptop.
 2. Install `adb` from [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) (a tool used for setup; not a code dependency).
@@ -248,54 +232,35 @@ python demo_visualiser/app.py
    ```
    adb reverse tcp:8765 tcp:8765
    ```
-4. Start the app:
-   ```
-   python phone_torch.py
-   ```
-5. In Chrome on the phone open `http://localhost:8765`, tap **Start** and allow camera access.
-6. Press **Space** in the terminal to toggle `anybody_here` (torch on/off), **q** to quit. The screen also turns red while the torch is on.
-
-The web panel (`python -m frontend ...`) starts this server itself and drives the torch from the presence detector: on as soon as someone is detected, off after 10 s with nobody present (see "Panel webowy"). Steps 1–3 and 5 are the same; skip step 4.
-
-From other code, the torch follows the `anybody_here` flag:
-
-```python
-from phone_torch import PhoneTorch
-
-torch = PhoneTorch()
-torch.start()               # port 8765 by default
-torch.anybody_here = True   # torch ON
-torch.anybody_here = False  # torch OFF
-```
+4. Start the app: `wifi-sensing simulate` or `wifi-sensing monitor --port ...` (the torch server starts with the panel), or the torch alone for testing: `wifi-sensing torch` (**Space** toggles the torch, **q** quits).
+5. In Chrome on the phone open `http://localhost:8765`, tap **Start** and allow camera access. The screen also turns red while the torch is on.
 
 Use `localhost` through `adb reverse`, not the laptop's IP address: Chrome only allows camera (and therefore torch) access on secure origins, and `localhost` counts as one.
-Space toggles `anybody_here` for testing without hardware; Esc closes the window.
 
 ## Dependencies and licenses
 
-### Python packages (`requirements.txt`)
+### Rust crates (direct dependencies, see `Cargo.toml`)
 
-| Library | Version tested | License |
+| Crate | Used for | License |
 |---|---|---|
-| [NumPy](https://github.com/numpy/numpy) | 2.5.5 | BSD-3-Clause (bundled parts: 0BSD, MIT, Zlib, CC0-1.0) |
-| [Matplotlib](https://github.com/matplotlib/matplotlib) | 3.11.2 | [Matplotlib License](https://matplotlib.org/stable/project/license.html) (PSF-based, BSD-compatible) |
-| [pySerial](https://github.com/pyserial/pyserial) | 3.5 | BSD-3-Clause |
+| [serde](https://github.com/serde-rs/serde), [serde_json](https://github.com/serde-rs/json) | JSON (recordings metadata, calibrations, results, panel messages) | MIT OR Apache-2.0 |
+| [toml](https://github.com/toml-rs/toml) | configuration files | MIT OR Apache-2.0 |
+| [chrono](https://github.com/chronotope/chrono) | local time stamps in file names | MIT OR Apache-2.0 |
+| [rand](https://github.com/rust-random/rand), rand_distr, rand_pcg | simulator | MIT OR Apache-2.0 |
+| [serialport](https://github.com/serialport/serialport-rs) | ESP32 receiver serial port | MPL-2.0 |
+| [glob](https://github.com/rust-lang/glob) | `nagrania/*.tsv` patterns | MIT OR Apache-2.0 |
+| [axum](https://github.com/tokio-rs/axum), [tokio](https://github.com/tokio-rs/tokio), [futures-util](https://github.com/rust-lang/futures-rs) | panel and torch HTTP/SSE servers | MIT (futures-util: MIT OR Apache-2.0) |
+| [rust-embed](https://github.com/pyrossh/rust-embed) | frontend files built into the binary | MIT |
+| [base64](https://github.com/marshallpierce/rust-base64) | spectrogram data in panel messages | MIT OR Apache-2.0 |
+| [open](https://github.com/Byron/open-rs) | opening the browser | MIT |
+| [clap](https://github.com/clap-rs/clap) | command line | MIT OR Apache-2.0 |
+| [ctrlc](https://github.com/Detegr/rust-ctrlc) | Ctrl+C handling | MIT OR Apache-2.0 |
+| [crossterm](https://github.com/crossterm-rs/crossterm) | key presses in `wifi-sensing torch` | MIT |
+| [tower](https://github.com/tower-rs/tower), http-body-util, [tempfile](https://github.com/Stebalien/tempfile) | tests only | MIT (tempfile: MIT OR Apache-2.0) |
 
-Installed automatically as dependencies of Matplotlib:
+Transitive dependencies are listed by `cargo tree`.
 
-| Library | Version tested | License |
-|---|---|---|
-| [contourpy](https://github.com/contourpy/contourpy) | 1.4.0 | BSD-3-Clause |
-| [cycler](https://github.com/matplotlib/cycler) | 0.12.1 | BSD-3-Clause |
-| [fontTools](https://github.com/fonttools/fonttools) | 4.69.1 | MIT |
-| [kiwisolver](https://github.com/nucleic/kiwi) | 1.5.1 | BSD-3-Clause |
-| [packaging](https://github.com/pypa/packaging) | 26.4 | Apache-2.0 OR BSD-2-Clause |
-| [Pillow](https://github.com/python-pillow/Pillow) | 13.0.0 | MIT-CMU |
-| [pyparsing](https://github.com/pyparsing/pyparsing) | 3.3.3 | MIT |
-| [python-dateutil](https://github.com/dateutil/dateutil) | 4.0.0 | BSD-3-Clause |
-| [tzdata](https://github.com/python/tzdata) | 2026.6 | Apache-2.0 |
-
-### Python standard library
+### Demo visualiser
 
 | Component | License |
 |---|---|
@@ -313,4 +278,5 @@ Installed automatically as dependencies of Matplotlib:
 
 | Tool | License |
 |---|---|
-| [uv](https://github.com/astral-sh/uv) | MIT OR Apache-2.0 |
+| [Rust toolchain](https://www.rust-lang.org/) (`rustc`, `cargo`, `rustup`) | MIT OR Apache-2.0 |
+| [adb](https://developer.android.com/tools/releases/platform-tools) | Apache-2.0 |
