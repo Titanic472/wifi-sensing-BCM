@@ -21,6 +21,10 @@ class Detector:
     """Interfejs detektora."""
 
     name = ""
+    # False = detektor nie wymaga kalibracji: potok daje mu surowe ramki (przed
+    # filtrami) takze bez kalibracji, pomija go przy kalibracji i w pliku
+    # kalibracji. Nie dostaje ramek w czasie trwajacej kalibracji.
+    requires_calibration = True
 
     def params(self):
         """Parametry z konfiguracji (zapisywane w nagraniu i wynikach)."""

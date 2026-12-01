@@ -253,9 +253,17 @@ class Pipeline:
         self.n_frames += 1
         self.recent_frames.append(frame)
         accepted = False
-        if self._run is not None:
+        calibrating = self._run is not None
+        if calibrating:
             self._collect(frame)
-        elif self.calibrated:
+        else:
+            # Detektory bez kalibracji dostaja surowa ramke zawsze, tylko nie w
+            # czasie kalibracji (wtedy czlowiek wychodzi z pokoju).
+            for det in self.detectors:
+                if not det.requires_calibration:
+                    for event in det.process(frame):
+                        self._publish(event)
+        if not calibrating and self.calibrated:
             f = frame
             for flt in self.filters:
                 f = flt.apply(f)
@@ -264,6 +272,8 @@ class Pipeline:
             if f is not None:
                 accepted = True
                 for det in self.detectors:
+                    if not det.requires_calibration:
+                        continue
                     for event in det.process(f):
                         self._publish(event)
         if self._observers:
@@ -312,6 +322,10 @@ class Pipeline:
             "calibration": calibration, "summary": self._describe(),
         }))
 
+    def _calibrated_detectors(self):
+        """Detektory wymagajace kalibracji (reszta jej nie dotyczy)."""
+        return [d for d in self.detectors if d.requires_calibration]
+
     def calibrate_on(self, frames, collect_from, end):
         """
         Kalibruje filtry, potem detektory na podanych ramkach (z pustego
@@ -333,7 +347,7 @@ class Pipeline:
                 raise ValueError("Za krotki czas kalibracji")
             ctx = CalibrationContext(collect_from=collect_from, end=end, duration_s=duration,
                                      n_frames=len(frames), rate=len(frames) / duration)
-            ctx.min_frames = max((d.min_calibration_frames(ctx) for d in self.detectors),
+            ctx.min_frames = max((d.min_calibration_frames(ctx) for d in self._calibrated_detectors()),
                                  default=0)
             filter_sections = {}
             current = list(frames)
@@ -341,7 +355,7 @@ class Pipeline:
                 filter_sections[flt.name] = flt.calibrate(current, ctx)
                 current = [g for g in (flt.apply(f) for f in current) if g is not None]
             detector_sections = {}
-            for det in self.detectors:
+            for det in self._calibrated_detectors():
                 detector_sections[det.name] = det.calibrate(current, ctx)
         except CALIBRATION_ERRORS:
             self._reset_calibration()
@@ -371,7 +385,7 @@ class Pipeline:
         try:
             for flt in self.filters:
                 flt.load_calibration(calibration["filters"].get(flt.name) or {})
-            for det in self.detectors:
+            for det in self._calibrated_detectors():
                 section = calibration["detectors"].get(det.name)
                 if section is None:
                     raise ValueError(f"kalibracja nie ma sekcji detektora {det.name!r}")

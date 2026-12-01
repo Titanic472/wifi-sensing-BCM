@@ -131,6 +131,6 @@ Fazy 2A i 2B idą równolegle, bo dotykają rozłącznych plików.
 
 - [x] Faza 0
 - [x] Faza 1
-- [ ] Faza 2A
-- [ ] Faza 2B
+- [x] Faza 2A
+- [x] Faza 2B
 - [ ] Faza 3

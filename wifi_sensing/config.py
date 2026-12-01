@@ -69,6 +69,10 @@ class DetectorsConfig:
     enabled: List[str] = field(default_factory=lambda: ["presence"])
     params: Dict[str, Dict[str, Any]] = field(default_factory=lambda: {
         "presence": {"window_s": 1.0, "margin": 1.5, "percentile": 99.0, "confirmations": 3},
+        # Parametry detektora naglej zmiany; wlaczany tylko przez enabled
+        "fall": {"mode": "relative", "threshold": 3.0, "sigma_k": 5.0, "min_fraction": 0.25,
+                 "baseline_frames": 50, "min_frames": 10, "confirm_frames": 2,
+                 "cooldown_s": 5.0, "max_freeze_s": 30.0},
     })
 
 
