@@ -1,0 +1,4 @@
+dependencies:
+  idf: ">=5.0"
+  # Blokada AGC/FFT gain dla CSI (obsluguje ESP32, S2, S3, C3, C5, C6, C61)
+  espressif/esp_csi_gain_ctrl: "^0.1.5"

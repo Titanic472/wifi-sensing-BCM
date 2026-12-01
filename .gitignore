@@ -1,3 +1,7 @@
 .venv/
 __pycache__/
 *.py[cod]
+
+# Dane generowane przez python -m wifi_sensing
+zdarzenia/
+kalibracje/

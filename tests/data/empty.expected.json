@@ -1,0 +1,70 @@
+{
+ "transitions": [],
+ "live_transitions": [],
+ "calibrations": [
+  {
+   "motion_threshold": 0.031016576831886737,
+   "deviation_threshold": 0.41983077104116107,
+   "window": 10,
+   "step": 2,
+   "packets_per_s": 10.04927846426737,
+   "active_subcarriers": 52,
+   "n_packets": 201
+  }
+ ],
+ "live_calibrations": [
+  {
+   "motion_threshold": 0.031016576831886737,
+   "deviation_threshold": 0.41983077104116107,
+   "window": 10,
+   "packets_per_s": 10.04927846426737
+  }
+ ],
+ "summary": {
+  "samples": 620,
+  "evaluated_s": 61.8999981880188,
+  "empty_s": 61.8999981880188,
+  "accuracy_3class": 1.0,
+  "accuracy_presence": 1.0,
+  "sensitivity": null,
+  "specificity": 1.0,
+  "false_alarms": 0,
+  "false_alarms_per_hour": 0.0,
+  "entries": 0,
+  "missed_entries": 0,
+  "detection_delay": null,
+  "exits": 0,
+  "unextinguished_exits": 0,
+  "clearing_delay": null,
+  "delay_to_state": {
+   "PUSTO": null,
+   "OBECNOSC_BEZ_RUCHU": null,
+   "OBECNOSC_RUCH": null
+  },
+  "unreached_states": {
+   "PUSTO": 0,
+   "OBECNOSC_BEZ_RUCHU": 0,
+   "OBECNOSC_RUCH": 0
+  },
+  "confusion": {
+   "PUSTO": {
+    "PUSTO": 620,
+    "OBECNOSC_BEZ_RUCHU": 0,
+    "OBECNOSC_RUCH": 0
+   },
+   "OBECNOSC_BEZ_RUCHU": {
+    "PUSTO": 0,
+    "OBECNOSC_BEZ_RUCHU": 0,
+    "OBECNOSC_RUCH": 0
+   },
+   "OBECNOSC_RUCH": {
+    "PUSTO": 0,
+    "OBECNOSC_BEZ_RUCHU": 0,
+    "OBECNOSC_RUCH": 0
+   }
+  }
+ },
+ "n_csi_packets": 840,
+ "duration_s": 83.90167903900146,
+ "calibration_errors": []
+}

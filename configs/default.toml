@@ -1,0 +1,62 @@
+# Domyslna konfiguracja wifi_sensing.
+#
+# Wartosci musza byc takie same jak domyslne w wifi_sensing/config.py
+# (pilnuje tego test). Wlasne ustawienia najlepiej trzymac w osobnym pliku
+# z tylko zmienionymi kluczami i podawac go przez --config. Opcje z linii
+# polecen nadpisuja oba pliki.
+
+[serial]
+# Port odbiornika: COM3 (Windows), /dev/ttyUSB0 (Linux),
+# /dev/cu.SLAB_USBtoUART (macOS). Pusty = trzeba podac --port.
+# Liste portow pokazuje: python -m serial.tools.list_ports -v
+port = ""
+# Musi byc taka sama jak w odbiorniku (esp-idf/odbiornik/sdkconfig.defaults)
+baudrate = 921600
+
+[calibration]
+delay_s = 10.0      # czas na wyjscie z pokoju przed pomiarem
+duration_s = 30.0   # pomiar pustego pokoju
+load = ""           # plik kalibracji z kalibracje/ zamiast kalibrowania od nowa
+
+[filters]
+# Kolejnosc ma znaczenie: maska podnosnych, potem normalizacja AGC
+chain = ["subcarrier_mask", "agc_normalization"]
+
+[filters.subcarrier_mask]
+# Podnosna jest aktywna, gdy jest niezerowa w wiecej niz tej czesci pakietow
+active_fraction = 0.9
+
+[detectors]
+enabled = ["presence"]
+
+[detectors.presence]
+window_s = 1.0       # dlugosc okna analizy
+margin = 1.5         # mnoznik progow ponad szum pustego pokoju
+percentile = 99.0    # percentyl cech z kalibracji przyjmowany za szum
+confirmations = 3    # ile ocen z rzedu potrzeba do zmiany stanu
+
+[output]
+events_dir = "zdarzenia"
+calibration_dir = "kalibracje"
+recordings_dir = "nagrania"
+
+[recording]
+enabled = false
+name = "nagranie"
+label = "PUSTO"     # etykieta poczatkowa: PUSTO, OBECNOSC_RUCH, OBECNOSC_BEZ_RUCHU
+note = ""
+
+[simulator]
+seed = 1
+packets_per_s = 10.0
+extras = true       # linie RSSI, logi, pakiety innej dlugosci, uszkodzone linie
+labels = true       # etykiety ze scenariusza wpisywane automatycznie
+speed = 1.0         # 1 = czas rzeczywisty, 0 = najszybciej jak sie da
+# [start w s, prawdziwy stan pokoju]; domyslna kalibracja trwa 10 + 30 s
+scenario = [
+    [0, "PUSTO"],
+    [45, "OBECNOSC_RUCH"],
+    [60, "OBECNOSC_BEZ_RUCHU"],
+    [75, "OBECNOSC_RUCH"],
+    [85, "PUSTO"],
+]

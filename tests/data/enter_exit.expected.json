@@ -1,0 +1,137 @@
+{
+ "transitions": [
+  [
+   1796149586.237123,
+   "PUSTO",
+   "OBECNOSC_RUCH"
+  ],
+  [
+   1796149600.637801,
+   "OBECNOSC_RUCH",
+   "OBECNOSC_BEZ_RUCHU"
+  ],
+  [
+   1796149616.237576,
+   "OBECNOSC_BEZ_RUCHU",
+   "OBECNOSC_RUCH"
+  ],
+  [
+   1796149628.837729,
+   "OBECNOSC_RUCH",
+   "PUSTO"
+  ]
+ ],
+ "live_transitions": [
+  [
+   1796149586.237123,
+   "PUSTO",
+   "OBECNOSC_RUCH"
+  ],
+  [
+   1796149600.637801,
+   "OBECNOSC_RUCH",
+   "OBECNOSC_BEZ_RUCHU"
+  ],
+  [
+   1796149616.237576,
+   "OBECNOSC_BEZ_RUCHU",
+   "OBECNOSC_RUCH"
+  ],
+  [
+   1796149628.837729,
+   "OBECNOSC_RUCH",
+   "PUSTO"
+  ]
+ ],
+ "calibrations": [
+  {
+   "motion_threshold": 0.028571335869927654,
+   "deviation_threshold": 0.46378830096027374,
+   "window": 10,
+   "step": 2,
+   "packets_per_s": 10.199850563808168,
+   "active_subcarriers": 52,
+   "n_packets": 201
+  }
+ ],
+ "live_calibrations": [
+  {
+   "motion_threshold": 0.028571335869927654,
+   "deviation_threshold": 0.46378830096027374,
+   "window": 10,
+   "packets_per_s": 10.199850563808168
+  }
+ ],
+ "summary": {
+  "samples": 525,
+  "evaluated_s": 51.89936637878418,
+  "empty_s": 18.90001106262207,
+  "accuracy_3class": 1.0,
+  "accuracy_presence": 1.0,
+  "sensitivity": 1.0,
+  "specificity": 1.0,
+  "false_alarms": 0,
+  "false_alarms_per_hour": 0.0,
+  "entries": 1,
+  "missed_entries": 0,
+  "detection_delay": {
+   "n": 1,
+   "median_s": 0.3972489833831787,
+   "mean_s": 0.3972489833831787,
+   "max_s": 0.3972489833831787
+  },
+  "exits": 1,
+  "unextinguished_exits": 0,
+  "clearing_delay": {
+   "n": 1,
+   "median_s": 0.999100923538208,
+   "mean_s": 0.999100923538208,
+   "max_s": 0.999100923538208
+  },
+  "delay_to_state": {
+   "PUSTO": {
+    "n": 1,
+    "median_s": 0.999100923538208,
+    "mean_s": 0.999100923538208,
+    "max_s": 0.999100923538208
+   },
+   "OBECNOSC_BEZ_RUCHU": {
+    "n": 1,
+    "median_s": 0.7994379997253418,
+    "mean_s": 0.7994379997253418,
+    "max_s": 0.7994379997253418
+   },
+   "OBECNOSC_RUCH": {
+    "n": 2,
+    "median_s": 0.3978639841079712,
+    "mean_s": 0.3978639841079712,
+    "max_s": 0.39847898483276367
+   }
+  },
+  "unreached_states": {
+   "PUSTO": 0,
+   "OBECNOSC_BEZ_RUCHU": 0,
+   "OBECNOSC_RUCH": 0
+  },
+  "confusion": {
+   "PUSTO": {
+    "PUSTO": 191,
+    "OBECNOSC_BEZ_RUCHU": 0,
+    "OBECNOSC_RUCH": 0
+   },
+   "OBECNOSC_BEZ_RUCHU": {
+    "PUSTO": 0,
+    "OBECNOSC_BEZ_RUCHU": 132,
+    "OBECNOSC_RUCH": 0
+   },
+   "OBECNOSC_RUCH": {
+    "PUSTO": 0,
+    "OBECNOSC_BEZ_RUCHU": 0,
+    "OBECNOSC_RUCH": 202
+   }
+  }
+ },
+ "n_csi_packets": 869,
+ "duration_s": 85.90054297447205,
+ "calibration_errors": []
+}
