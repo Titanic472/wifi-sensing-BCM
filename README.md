@@ -79,7 +79,18 @@ Use `--baudrate` to change the serial speed (default: `115200`).
    python phone_torch.py
    ```
 5. In Chrome on the phone open `http://localhost:8765`, tap **Start** and allow camera access.
-6. Type `on` / `off` in the terminal. The screen also turns red while the torch is on.
+6. Press **Space** in the terminal to toggle `anybody_here` (torch on/off), **q** to quit. The screen also turns red while the torch is on.
+
+From other code, the torch follows the `anybody_here` flag:
+
+```python
+from phone_torch import PhoneTorch
+
+torch = PhoneTorch()
+torch.start()               # port 8765 by default
+torch.anybody_here = True   # torch ON
+torch.anybody_here = False  # torch OFF
+```
 
 Use `localhost` through `adb reverse`, not the laptop's IP address: Chrome only allows camera (and therefore torch) access on secure origins, and `localhost` counts as one.
 Space toggles `anybody_here` for testing without hardware; Esc closes the window.
