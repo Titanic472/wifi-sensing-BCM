@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Torch</title>
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+  body {
+    background: #111; color: #eee;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1.5rem; padding: 1rem; box-sizing: border-box; text-align: center;
+    transition: background 0.1s;
+  }
+  body.on { background: #d00; }
+  #state { font-size: 4rem; font-weight: 700; }
+  #start {
+    font-size: 1.6rem; padding: 1rem 2.5rem; border: 0; border-radius: 0.8rem;
+    background: #2a7; color: #fff;
+  }
+  #status { font-size: 1rem; opacity: 0.85; line-height: 1.6; }
+  video { width: 1px; height: 1px; opacity: 0; position: absolute; }
+</style>
+</head>
+<body>
+  <div id="state">OFF</div>
+  <button id="start">Start</button>
+  <div id="status">
+    Server: <span id="conn">connecting…</span><br>
+    Torch: <span id="torchInfo">not started</span>
+  </div>
+  <video id="video" playsinline muted></video>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let track = null;
+let wanted = false;      // state requested by the server
+let wakeLock = null;
+
+function show() {
+  $("state").textContent = wanted ? "ON" : "OFF";
+  document.body.classList.toggle("on", wanted);
+}
+
+async function applyTorch() {
+  show();
+  if (!track) return;
+  try {
+    await track.applyConstraints({ advanced: [{ torch: wanted }] });
+  } catch (e) {
+    $("torchInfo").textContent = "error: " + e.message;
+  }
+}
+
+async function openTorchTrack() {
+  // Try the default rear camera first, then every other camera.
+  const tryConstraints = async (video) => {
+    const stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+    const t = stream.getVideoTracks()[0];
+    const caps = t.getCapabilities ? t.getCapabilities() : {};
+    if (caps.torch) {
+      $("video").srcObject = stream;
+      await $("video").play().catch(() => {});
+      return t;
+    }
+    stream.getTracks().forEach((x) => x.stop());
+    return null;
+  };
+
+  let t = await tryConstraints({ facingMode: "environment" });
+  if (t) return t;
+
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  for (const d of devices.filter((d) => d.kind === "videoinput")) {
+    t = await tryConstraints({ deviceId: { exact: d.deviceId } });
+    if (t) return t;
+  }
+  return null;
+}
+
+async function requestWakeLock() {
+  try {
+    if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+  } catch (e) { /* not critical */ }
+}
+
+async function start() {
+  $("start").disabled = true;
+  $("torchInfo").textContent = "opening camera…";
+  try {
+    if (!navigator.mediaDevices) {
+      throw new Error("camera API unavailable (open via http://localhost, not an IP)");
+    }
+    track = await openTorchTrack();
+    $("torchInfo").textContent = track ? "ready" : "no torch found (screen only)";
+  } catch (e) {
+    $("torchInfo").textContent = "failed: " + e.message + " (screen only)";
+  }
+  $("start").hidden = true;
+  await requestWakeLock();
+  applyTorch();
+}
+
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState === "visible") {
+    await requestWakeLock();
+    applyTorch();
+  }
+});
+
+$("start").addEventListener("click", start);
+
+const events = new EventSource("/events");
+events.onopen = () => { $("conn").textContent = "connected"; };
+events.onerror = () => { $("conn").textContent = "disconnected, retrying…"; };
+events.onmessage = (ev) => {
+  wanted = ev.data === "on";
+  applyTorch();
+};
+</script>
+</body>
+</html>

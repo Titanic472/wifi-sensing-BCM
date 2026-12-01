@@ -32,6 +32,8 @@ python3 -m venv .venv
 
 Zalecany Python 3.11 lub nowszy. Na starszych wersjach instalowany jest `tomli` (patrz tabela zaleznosci).
 
+Do uruchomienia `demo_visualiser/app.py` potrzebny jest `tkinter`, ktory jest czescia interpretera Pythona, a nie pakietem pip. Na Ubuntu/Debian zainstaluj go poleceniem `sudo apt install python3-tk`; na macOS z Pythonem z Homebrew uzyj `brew install python-tk@<wersja>`. Dostepnosc mozna sprawdzic poleceniem `python -c "import tkinter"`.
+
 ### Szybki start bez sprzetu
 
 ```powershell
@@ -204,3 +206,86 @@ Szczegolowy opis architektury: `docs/ARCHITEKTURA.md`.
 - `tests/`: testy `pytest` i nagrania wzorcowe
 - `esp-idf/`: firmware ESP32 (ESP-IDF) nadajnika i odbiornika, opis w `esp-idf/README.md`
 - `kosz/`: nieuzywane pliki
+
+## Demo visualiser
+
+A window whose background is white when someone is present (`anybody_here = True`) and black otherwise:
+
+```bash
+python demo_visualiser/app.py
+```
+
+## Phone torch (demo alarm light)
+
+`phone_torch.py` turns an Android phone's torch on and off from Python. It uses only the Python standard library. The phone runs a web page (`torch.html`) in Chrome, connected to the laptop over USB.
+
+1. On the phone, enable **Developer options → USB debugging** and plug it into the laptop.
+2. Install `adb` from [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) (a tool used for setup; not a code dependency).
+3. Forward the port over USB (repeat after every replug):
+   ```
+   adb reverse tcp:8765 tcp:8765
+   ```
+4. Start the app:
+   ```
+   python phone_torch.py
+   ```
+5. In Chrome on the phone open `http://localhost:8765`, tap **Start** and allow camera access.
+6. Press **Space** in the terminal to toggle `anybody_here` (torch on/off), **q** to quit. The screen also turns red while the torch is on.
+
+From other code, the torch follows the `anybody_here` flag:
+
+```python
+from phone_torch import PhoneTorch
+
+torch = PhoneTorch()
+torch.start()               # port 8765 by default
+torch.anybody_here = True   # torch ON
+torch.anybody_here = False  # torch OFF
+```
+
+Use `localhost` through `adb reverse`, not the laptop's IP address: Chrome only allows camera (and therefore torch) access on secure origins, and `localhost` counts as one.
+Space toggles `anybody_here` for testing without hardware; Esc closes the window.
+
+## Dependencies and licenses
+
+### Python packages (`requirements.txt`)
+
+| Library | Version tested | License |
+|---|---|---|
+| [NumPy](https://github.com/numpy/numpy) | 2.5.5 | BSD-3-Clause (bundled parts: 0BSD, MIT, Zlib, CC0-1.0) |
+| [Matplotlib](https://github.com/matplotlib/matplotlib) | 3.11.2 | [Matplotlib License](https://matplotlib.org/stable/project/license.html) (PSF-based, BSD-compatible) |
+| [pySerial](https://github.com/pyserial/pyserial) | 3.5 | BSD-3-Clause |
+
+Installed automatically as dependencies of Matplotlib:
+
+| Library | Version tested | License |
+|---|---|---|
+| [contourpy](https://github.com/contourpy/contourpy) | 1.4.0 | BSD-3-Clause |
+| [cycler](https://github.com/matplotlib/cycler) | 0.12.1 | BSD-3-Clause |
+| [fontTools](https://github.com/fonttools/fonttools) | 4.69.1 | MIT |
+| [kiwisolver](https://github.com/nucleic/kiwi) | 1.5.1 | BSD-3-Clause |
+| [packaging](https://github.com/pypa/packaging) | 26.4 | Apache-2.0 OR BSD-2-Clause |
+| [Pillow](https://github.com/python-pillow/Pillow) | 13.0.0 | MIT-CMU |
+| [pyparsing](https://github.com/pyparsing/pyparsing) | 3.3.3 | MIT |
+| [python-dateutil](https://github.com/dateutil/dateutil) | 4.0.0 | BSD-3-Clause |
+| [tzdata](https://github.com/python/tzdata) | 2026.6 | Apache-2.0 |
+
+### Python standard library
+
+| Component | License |
+|---|---|
+| [Python](https://www.python.org/) (incl. `tkinter`) | [PSF License](https://docs.python.org/3/license.html) |
+| [Tcl/Tk](https://www.tcl-lang.org/) (used by `tkinter`) | [Tcl/Tk License](https://www.tcl-lang.org/software/tcltk/license.html) (BSD-style) |
+
+### ESP32 firmware
+
+| Library | License |
+|---|---|
+| [ESP-IDF](https://github.com/espressif/esp-idf) (`esp_wifi`, `esp_now`, FreeRTOS, …) | Apache-2.0 |
+| [esp-csi](https://github.com/espressif/esp-csi) | Apache-2.0 |
+
+### Tools (not shipped with the code)
+
+| Tool | License |
+|---|---|
+| [uv](https://github.com/astral-sh/uv) | MIT OR Apache-2.0 |
