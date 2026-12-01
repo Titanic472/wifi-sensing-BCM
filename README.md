@@ -22,6 +22,26 @@ Run the analyzer with the serial port used by the ESP32:
 
 Use `--baudrate` to change the serial speed (default: `115200`).
 
+The same program is available as a package entry point, and a simulator runs it without hardware:
+
+```powershell
+.\.venv\Scripts\python.exe -m wifi_sensing monitor --port COM3
+.\.venv\Scripts\python.exe -m wifi_sensing simulate               # demo bez sprzetu (okno wykresow)
+.\.venv\Scripts\python.exe -m wifi_sensing simulate --no-gui --speed 10 --duration 100 --record demo
+```
+
+Ustawienia domyslne sa w `configs/default.toml`; wlasny plik z wybranymi kluczami podaje sie przez `--config`, a opcje z linii polecen nadpisuja oba pliki. Architektura: `docs/ARCHITEKTURA.md`.
+
+### Zaleznosci
+
+| Biblioteka | Do czego | Licencja |
+| --- | --- | --- |
+| [numpy](https://numpy.org) | obliczenia | BSD-3-Clause |
+| [matplotlib](https://matplotlib.org) | wykresy | Matplotlib License (oparta na PSF, zgodna z BSD) |
+| [pyserial](https://github.com/pyserial/pyserial) | port szeregowy | BSD-3-Clause |
+| [tomli](https://github.com/hukkin/tomli) | odczyt TOML na Pythonie < 3.11 (od 3.11 `tomllib` z biblioteki standardowej) | MIT |
+| [pytest](https://pytest.org) | testy (tylko `requirements-dev.txt`) | MIT |
+
 ### Wykrywanie obecnosci
 
 Po starcie program kalibruje sie na pustym pokoju. Najpierw jest 10 s na wyjscie (`--calib-delay`), potem 30 s pomiaru (`--calib-seconds`). Nastepnie pokazuje stan: `PUSTO`, `OBECNOSC_RUCH` albo `OBECNOSC_BEZ_RUCHU`.

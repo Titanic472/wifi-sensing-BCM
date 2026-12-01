@@ -1,9 +1,9 @@
 """
-Adapter: JEDYNE miejsce w testach, ktore wola obecne API produkcyjne.
+Adapter: JEDYNE miejsce w testach regresji, ktore wola API produkcyjne.
 
-Testy i skrypt make_golden.py rozmawiaja tylko z ta warstwa. Po refaktorze
-(pakiet `wifi_sensing`, angielskie nazwy) wystarczy przepisac TEN plik tak,
-zeby zwracal takie same struktury; oczekiwane wyniki w tests/data/ zostaja.
+Testy i skrypt make_golden.py rozmawiaja tylko z ta warstwa. Od fazy 1
+adapter korzysta z pakietu `wifi_sensing`; zwracane struktury sa takie same
+jak w fazie 0, wiec oczekiwane wyniki w tests/data/ zostaja bez zmian.
 
 Kontrakt (nazwy w stylu angielskim, wartosci stanow bez zmian):
 
@@ -18,125 +18,97 @@ Kontrakt (nazwy w stylu angielskim, wartosci stanow bez zmian):
     now() -> float                              czas jak w nagraniu (zaokraglony do us)
     Lab(work_dir, calibration_delay_s, calibration_s)   aplikacja na zywo z udawanym portem
     replay(path) -> dict                        patrz opis przy funkcji
+
+Metryki (summary) liczy jeszcze stary ocena_nagrania.ocen/podsumuj, ale na
+obserwacjach z nowego potoku (Trace). Faza 2A przeniesie ocene do
+wifi_sensing/evaluation/ i wtedy tylko _summary_from_trace sie zmieni.
 """
 
 from __future__ import annotations
 
-import importlib
-from types import SimpleNamespace
-from unittest import mock
+from pathlib import Path
 
 import fake_serial
+from wifi_sensing import formats
+from wifi_sensing.app import Monitor, replay_recording
+from wifi_sensing.config import Config
+from wifi_sensing.model import LABEL, MARK, RAW, State
 
-STATE_EMPTY = "PUSTO"
-STATE_MOTION = "OBECNOSC_RUCH"
-STATE_STATIC = "OBECNOSC_BEZ_RUCHU"
+STATE_EMPTY = State.EMPTY.value
+STATE_MOTION = State.MOTION.value
+STATE_STATIC = State.STATIC.value
 
-KIND_RAW = "RAW"
-KIND_LABEL = "LABEL"
-KIND_MARK = "MARK"
+KIND_RAW = RAW
+KIND_LABEL = LABEL
+KIND_MARK = MARK
 
 
 # ------------------------------------------------------------------ formaty
 
 def parse_csi_line(line):
-    import dane_csi
-    esp_ms, raw, amplitudes = dane_csi.parsuj_linie_csi(line)
+    esp_ms, raw, amplitudes = formats.parse_csi_line(line)
     return esp_ms, [int(v) for v in raw], [float(a) for a in amplitudes]
 
 
 def now():
-    import dane_csi
-    return dane_csi.czas_teraz()
+    return formats.now()
 
 
-class RecordingWriter:
-    def __init__(self, path, metadata=None, label=None):
-        import dane_csi
-        self._rec = dane_csi.Nagrywarka(path, metadata, etykieta=label)
-
-    @property
-    def lines_written(self):
-        return self._rec.liczba_linii
-
-    def write_raw(self, line, time=None):
-        self._rec.zapisz_linie(line, time)
-
-    def set_label(self, label, time=None):
-        self._rec.ustaw_etykiete(label, time)
-
-    def mark(self, name, data=None, time=None):
-        self._rec.znacznik(name, data, time)
-
-    def close(self):
-        self._rec.zamknij()
-
-
-def read_recording(path):
-    import dane_csi
-    return dane_csi.wczytaj_nagranie(path)
-
-
-def split_mark(payload):
-    import dane_csi
-    return dane_csi.rozbij_znacznik(payload)
+RecordingWriter = formats.RecordingWriter
+read_recording = formats.read_recording
+split_mark = formats.split_mark
 
 
 # --------------------------------------------------------------- aplikacja
 
 class Lab:
-    """Aplikacja na zywo (WiFiSensingLab) podlaczona do udawanego portu."""
+    """Aplikacja na zywo (Monitor + SerialSource) podlaczona do udawanego portu."""
 
     def __init__(self, work_dir, calibration_delay_s=2.0, calibration_s=20.0):
         fake_serial.install()
-        analiza_danych = importlib.import_module("analiza_danych")
-        # Gdyby modul byl zaimportowany wczesniej z prawdziwym pyserial:
-        analiza_danych.serial = fake_serial.MODULE
-        from wykrywanie_obecnosci import DetektorObecnosci
-        detector = DetektorObecnosci(czas_kalibracji_s=calibration_s,
-                                     opoznienie_kalibracji_s=calibration_delay_s)
-        from pathlib import Path
+        from wifi_sensing.sources import SerialSource
+
         work_dir = Path(work_dir)
-        self._lab = analiza_danych.WiFiSensingLab(
-            "FAKE", 115200,
-            events_dir=work_dir / "events",
-            calibration_dir=work_dir / "calibrations",
-            detector=detector)
-        self._thread = None
+        cfg = Config()
+        cfg.calibration.delay_s = calibration_delay_s
+        cfg.calibration.duration_s = calibration_s
+        cfg.output.events_dir = str(work_dir / "events")
+        cfg.output.calibration_dir = str(work_dir / "calibrations")
+        cfg.serial.port = "FAKE"
+        self._monitor = Monitor(cfg, SerialSource("FAKE", 115200))
 
     def start_recording(self, path, note=None, label=STATE_EMPTY):
-        self._lab.start_recording(path, note=note, label=label)
+        self._monitor.start_recording(path, note=note, label=label)
 
     def set_label(self, label):
-        self._lab.set_label(label)
+        self._monitor.set_label(label)
 
     def start_calibration(self):
-        self._lab.start_calibration()
+        self._monitor.start_calibration()
 
     def start_monitoring(self):
-        self._thread = self._lab.start_monitoring()
+        self._monitor.start()
 
     def stop_monitoring(self):
-        self._lab.stop_monitoring()
-        if self._thread is not None:
-            self._thread.join(timeout=5)
+        self._monitor.stop()
 
     @property
     def state(self):
-        return self._lab.presence.stan
+        return self._monitor.state
 
 
 # ---------------------------------------------------------------- odtwarzanie
 
-def _calibration_dict(k):
+def _calibration_dict(cal):
+    presence = cal["detectors"]["presence"]
     return {
-        "motion_threshold": k.prog_ruchu,
-        "deviation_threshold": k.prog_odchylenia,
-        "window": k.okno,
-        "step": k.krok,
-        "packets_per_s": k.pakiety_na_s,
-        "active_subcarriers": int(k.maska.sum()),
-        "n_packets": k.liczba_pakietow,
+        "motion_threshold": presence["motion_threshold"],
+        "deviation_threshold": presence["deviation_threshold"],
+        "window": presence["window"],
+        "step": presence["step"],
+        "packets_per_s": presence["packets_per_s"],
+        "active_subcarriers": int(sum(cal["filters"]["subcarrier_mask"]["mask"])),
+        "n_packets": presence["n_frames"],
     }
 
 
@@ -169,9 +141,22 @@ def _summary(p):
     }
 
 
+def _summary_from_trace(trace, tolerance_s):
+    """Tymczasowo: stara ocena (ocena_nagrania.ocen) na obserwacjach nowego potoku."""
+    import ocena_nagrania
+
+    odtw = {
+        "probki": trace.samples,
+        "przejscia": trace.transitions,
+        "zmiany_etykiet": trace.label_changes,
+        "wykluczone": trace.calibration_intervals,
+    }
+    return _summary(ocena_nagrania.podsumuj(ocena_nagrania.ocen(odtw, tolerance_s)))
+
+
 def replay(path, tolerance_s=3.0):
     """
-    Odtwarza nagranie przez detektor i ocenia je wzgledem etykiet.
+    Odtwarza nagranie przez potok i ocenia je wzgledem etykiet.
 
     Returns (zwykle struktury, tylko JSON-owe typy):
         transitions        [[t, prev, new], ...] z odtworzenia
@@ -183,45 +168,27 @@ def replay(path, tolerance_s=3.0):
         duration_s         czas od pierwszego do ostatniego wpisu
         calibration_errors lista komunikatow
     """
-    import ocena_nagrania
-    from wykrywanie_obecnosci import DetektorObecnosci
+    result = replay_recording(path)
+    trace = result.trace
+    entries = result.entries
 
-    collected = []
-
-    class RecordingDetector(DetektorObecnosci):
-        def _zbieraj_kalibracje(self, amplitudy, teraz):
-            wynik = super()._zbieraj_kalibracje(amplitudy, teraz)
-            if wynik and wynik["typ"] == "kalibracja_zakonczona":
-                collected.append(wynik["kalibracja"])
-            return wynik
-
-    args = SimpleNamespace(calibration=None, calib_recording=None, window=None,
-                           margin=None, confirmations=None, percentile=None)
-    with mock.patch.object(ocena_nagrania, "DetektorObecnosci", RecordingDetector):
-        odtw = ocena_nagrania.odtworz(path, args)
-    ocena = ocena_nagrania.ocen(odtw, tolerance_s)
-    summary = _summary(ocena_nagrania.podsumuj(ocena))
-
-    _, entries = read_recording(path)
     live_cal = []
-    for t, kind, payload in entries:
-        if kind == KIND_MARK:
-            name, data = split_mark(payload)
-            if name == "KALIBRACJA_KONIEC" and data:
-                live_cal.append({
-                    "motion_threshold": data["prog_ruchu"],
-                    "deviation_threshold": data["prog_odchylenia"],
-                    "window": data["okno"],
-                    "packets_per_s": data["pakiety_na_s"],
-                })
+    for t, name, data in trace.recorded_marks:
+        if name == formats.MARK_CALIBRATION_END and data:
+            live_cal.append({
+                "motion_threshold": data["prog_ruchu"],
+                "deviation_threshold": data["prog_odchylenia"],
+                "window": data["okno"],
+                "packets_per_s": data["pakiety_na_s"],
+            })
 
     return {
-        "transitions": [[t, a, b] for t, a, b in odtw["przejscia"]],
-        "live_transitions": [[t, a, b] for t, a, b in odtw["przejscia_na_zywo"]],
-        "calibrations": [_calibration_dict(k) for k in collected],
+        "transitions": [[t, a, b] for t, a, b in trace.transitions],
+        "live_transitions": [[t, a, b] for t, a, b in trace.live_transitions],
+        "calibrations": [_calibration_dict(c) for c in trace.calibrations],
         "live_calibrations": live_cal,
-        "summary": summary,
-        "n_csi_packets": len(odtw["probki"]),
+        "summary": _summary_from_trace(trace, tolerance_s),
+        "n_csi_packets": len(trace.samples),
         "duration_s": (entries[-1][0] - entries[0][0]) if entries else 0.0,
-        "calibration_errors": list(odtw["bledy_kalibracji"]),
+        "calibration_errors": list(trace.calibration_errors),
     }

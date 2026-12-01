@@ -54,17 +54,23 @@ Całością steruje `Pipeline`. **Kalibracją zarządza potok, a nie detektor.**
 
 ```
 wifi_sensing/
-  model.py           Frame, Event, Command, State (Enum)
-  config.py          dataclassy konfiguracji, wczytanie TOML, budowa elementów z rejestru
-  formats.py         parser linii CSI, zapis i odczyt nagrań
+  model.py           Entry, Frame, Event, komendy (StartCalibration, SetLabel, LoadCalibration),
+                     Observation, CalibrationContext, State (Enum)
+  config.py          dataclassy konfiguracji, wczytanie TOML, konfiguracja z metadanych nagrania,
+                     budowa elementów z rejestru
+  formats.py         parser linii CSI, zapis i odczyt nagrań, plik kalibracji (wersja 1 i 2)
+  simulator.py       syntetyczny generator CSI (demo i testy)
   sources.py         SerialSource, RecordingSource, SimulatorSource
   filters.py         interfejs Filter, SubcarrierMask, AgcNormalization, rejestr
   detectors/
     base.py          interfejs Detector, rejestr
     presence.py      wykrywanie obecności
     fall.py          wykrywanie upadków (domyślnie wyłączone)
-  events.py          EventBus i odbiorcy: konsola, pliki JSON, alarm, znaczniki w nagraniu
-  pipeline.py        źródło → parser → filtry → detektory → szyna, kolejka komend, kalibracja
+  events.py          EventBus i odbiorcy: konsola, pliki JSON, alarm, znaczniki w nagraniu,
+                     zapis kalibracji, Trace (zapis przebiegu do oceny)
+  pipeline.py        źródło → parser → filtry → detektory → szyna, kolejka komend, kalibracja,
+                     migawki dla GUI
+  app.py             składanie całości: Monitor (na żywo), run_monitor, replay_recording
   evaluation/
     metrics.py       dokładność, fałszywe alarmy, opóźnienia, macierz pomyłek
     report.py        wydruk i JSON
@@ -79,6 +85,12 @@ analiza_danych.py, ocena_nagrania.py   cienkie nakładki
 ```
 
 Moduły zostają płaskie. Moduł dzielimy na podpakiet dopiero wtedy, gdy przekroczy około 300 linii albo pojawi się druga implementacja.
+
+Zmiany względem pierwszego planu (faza 1):
+
+- **`simulator.py`**: generator służy i testom, i poleceniu `simulate`, więc jest w pakiecie. `tests/synthetic.py` tylko go reeksportuje.
+- **`app.py`**: decyzje „co podłączyć” (odbiorcy zdarzeń, nagrywanie, wątek, GUI albo tryb bez okna) są osobno od `pipeline.py`, który tylko przetwarza, i od `cli.py`, który tylko czyta opcje. Dzięki temu testy i ocena używają tego samego składania bez `argparse`.
+- **`Trace` w `events.py`**: to zwykły odbiorca szyny i obserwator ramek. Zbiera obserwację po każdej ramce CSI oraz zmiany etykiet, zmiany stanu i przedziały kalibracji. Ocena (faza 2A) liczy metryki z tych danych.
 
 ## Jak będą wyglądać typowe rozszerzenia
 
@@ -117,8 +129,8 @@ Fazy 2A i 2B idą równolegle, bo dotykają rozłącznych plików.
 
 ## Status
 
-- [ ] Faza 0
-- [ ] Faza 1
+- [x] Faza 0
+- [x] Faza 1
 - [ ] Faza 2A
 - [ ] Faza 2B
 - [ ] Faza 3
