@@ -2,7 +2,8 @@
 Linia polecen panelu webowego: python -m frontend <monitor | simulate> ...
 
 Opcje sa te same co w `python -m wifi_sensing monitor/simulate` (parser
-skladany z helperow backendu), plus --http-host, --http-port i --no-browser.
+skladany z helperow backendu), plus --http-host, --http-port, --no-browser
+oraz --torch-port i --no-torch (latarka telefonu z phone_torch.py).
 Backend jest uzywany jako biblioteka; okno matplotlib sie nie otwiera.
 """
 
@@ -28,6 +29,9 @@ from wifi_sensing.simulator import parse_scenario
 
 from .bridge import Bridge
 from .server import PanelServer
+from .torch_sync import TorchSync
+
+TORCH_PORT = 8765
 
 
 def add_http_arguments(parser):
@@ -39,12 +43,34 @@ def add_http_arguments(parser):
                         help="Nie otwieraj przegladarki automatycznie (to samo robi --no-gui)")
 
 
+def add_torch_arguments(parser):
+    parser.add_argument("--torch-port", type=int, default=TORCH_PORT,
+                        help=f"Port strony latarki dla telefonu (domyslnie {TORCH_PORT})")
+    parser.add_argument("--no-torch", action="store_true",
+                        help="Nie uruchamiaj latarki telefonu")
+
+
+def start_torch(port, host, log=print):
+    """Serwer latarki (phone_torch.py) w tle albo None, gdy sie nie da."""
+    from phone_torch import PhoneTorch
+
+    torch = PhoneTorch()
+    try:
+        torch.start(port=port, host=host)
+    except OSError as e:
+        log(f"[UWAGA] Latarka nie wystartowala na {host}:{port}: {e} "
+            "(inny port: --torch-port, bez latarki: --no-torch)")
+        return None
+    return torch
+
+
 def run_panel(cfg, source, *, host="127.0.0.1", port=8080, open_browser=True,
-              duration_s=None, log=print):
+              duration_s=None, torch_port=TORCH_PORT, log=print):
     """
     Monitor (watek przetwarzania) + most + serwer panelu. Zwraca kod wyjscia.
     Przebieg jak wifi_sensing.app.run_monitor, tylko zamiast matplotlib jest panel.
     duration_s: czas rzeczywisty do konca (monitor); None = do Ctrl+C.
+    torch_port: port latarki telefonu (swieci przy obecnosci); None = bez latarki.
     """
     monitor = Monitor(cfg, source, log=log, keep_snapshots=True)
     bridge = Bridge(monitor.pipeline, is_running=lambda: monitor.running,
@@ -58,6 +84,10 @@ def run_panel(cfg, source, *, host="127.0.0.1", port=8080, open_browser=True,
         log("Wybierz inny port opcja --http-port")
         source.close()
         return 1
+
+    torch = None if torch_port is None else start_torch(torch_port, host, log)
+    if torch is not None:
+        monitor.pipeline.add_observer(TorchSync(torch, log=log).observe)
 
     try:
         # Nagrywanie startuje przed kalibracja, zeby kalibracja tez byla w pliku
@@ -76,6 +106,9 @@ def run_panel(cfg, source, *, host="127.0.0.1", port=8080, open_browser=True,
         server.start()
         log(f"[PANEL] Panel dziala pod adresem {server.url}  (Ctrl+C konczy)")
         log("[PANEL] Klawisze w panelu: K = kalibracja, 0/1/2 = etykieta pusto/ruch/bez ruchu")
+        if torch is not None:
+            log(f"[LATARKA] Telefon przez USB: adb reverse tcp:{torch_port} tcp:{torch_port}, "
+                f"potem http://localhost:{torch_port} w Chrome i Start")
         log("")
         monitor.start()
         if open_browser:
@@ -88,6 +121,9 @@ def run_panel(cfg, source, *, host="127.0.0.1", port=8080, open_browser=True,
         pass
     finally:
         monitor.stop()
+        if torch is not None:
+            torch.anybody_here = False
+            torch.stop()
         server.stop()
         log("Panel zatrzymany. Do widzenia!")
     return 0 if monitor._error is None else 1
@@ -125,7 +161,7 @@ def run_monitor_command(args):
         return 1
     return run_panel(cfg, source, host=args.http_host, port=args.http_port,
                      open_browser=not (args.no_browser or args.no_gui),
-                     duration_s=args.duration)
+                     duration_s=args.duration, torch_port=_torch_port(args))
 
 
 def run_simulate_command(args):
@@ -151,7 +187,12 @@ def run_simulate_command(args):
     print(f"Tempo: {sim.packets_per_s:g} pakietow/s, predkosc x{sim.speed:g}, ziarno {sim.seed}")
     # Zrodlo konczy sie samo po --duration sekundach czasu symulacji
     return run_panel(cfg, source, host=args.http_host, port=args.http_port,
-                     open_browser=not (args.no_browser or args.no_gui), duration_s=None)
+                     open_browser=not (args.no_browser or args.no_gui), duration_s=None,
+                     torch_port=_torch_port(args))
+
+
+def _torch_port(args):
+    return None if args.no_torch else args.torch_port
 
 
 def build_parser(prog=None):
@@ -165,6 +206,7 @@ def build_parser(prog=None):
     add_serial_arguments(p)
     add_common_arguments(p)
     add_http_arguments(p)
+    add_torch_arguments(p)
     p.set_defaults(func=run_monitor_command)
 
     p = subparsers.add_parser("simulate", help="Panel na danych z symulatora (bez sprzetu)",
@@ -172,6 +214,7 @@ def build_parser(prog=None):
     add_simulator_arguments(p)
     add_common_arguments(p)
     add_http_arguments(p)
+    add_torch_arguments(p)
     p.set_defaults(func=run_simulate_command)
     return parser
 

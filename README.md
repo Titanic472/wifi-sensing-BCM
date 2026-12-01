@@ -221,6 +221,10 @@ Opcje sa takie same jak w `python -m wifi_sensing monitor/simulate` (np. `--reco
 - `--http-port PORT`: port panelu (domyslnie 8080)
 - `--http-host ADRES`: domyslnie `127.0.0.1`; `0.0.0.0` udostepnia panel w sieci lokalnej (np. na telefonie)
 - `--no-browser` (albo `--no-gui`): nie otwieraj przegladarki automatycznie
+- `--torch-port PORT`: port strony latarki telefonu (domyslnie 8765)
+- `--no-torch`: nie uruchamiaj latarki telefonu
+
+Panel steruje tez latarka telefonu (`phone_torch.py`, patrz "Phone torch"): gdy detektor wykryje czlowieka (`OBECNOSC_RUCH` albo `OBECNOSC_BEZ_RUCHU`), latarka zapala sie od razu. Gdy nikogo nie ma (takze w czasie kalibracji), latarka gasnie po 10 s od ostatniej obecnosci, jesli nikt sie w tym czasie nie pojawi. Czas liczony jest z backendu, wiec w symulatorze z `--speed` skaluje sie razem z reszta. Telefon podlacza sie tak samo jak przy `phone_torch.py`: `adb reverse tcp:8765 tcp:8765`, potem `http://localhost:8765` w Chrome i **Start**. Strona latarki uzywa tego samego adresu co panel (`--http-host`).
 
 Panel pokazuje stan (PUSTO / RUCH / BEZ RUCHU) i postep kalibracji, wykres ruchu i odchylenia wzgledem progu, przewijany spektrogram CSI z ostatnich 30 s, telemetrie (pakiety/s, RSSI, ramki, opoznienie odbioru) i log zdarzen. Klawisze jak w oknie wykresow: `k` = kalibracja, `0`/`1`/`2` = etykieta pusto / ruch / bez ruchu (sa tez przyciski).
 
@@ -250,6 +254,8 @@ python demo_visualiser/app.py
    ```
 5. In Chrome on the phone open `http://localhost:8765`, tap **Start** and allow camera access.
 6. Press **Space** in the terminal to toggle `anybody_here` (torch on/off), **q** to quit. The screen also turns red while the torch is on.
+
+The web panel (`python -m frontend ...`) starts this server itself and drives the torch from the presence detector: on as soon as someone is detected, off after 10 s with nobody present (see "Panel webowy"). Steps 1–3 and 5 are the same; skip step 4.
 
 From other code, the torch follows the `anybody_here` flag:
 
