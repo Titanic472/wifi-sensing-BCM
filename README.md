@@ -32,7 +32,7 @@ python3 -m venv .venv
 
 Zalecany Python 3.11 lub nowszy. Na starszych wersjach instalowany jest `tomli` (patrz tabela zaleznosci).
 
-Do uruchomienia `demo_visualiser/app.py` potrzebny jest `tkinter`, ktory jest czescia interpretera Pythona, a nie pakietem pip. Na Ubuntu/Debian zainstaluj go poleceniem `sudo apt install python3-tk`; na macOS z Pythonem z Homebrew uzyj `brew install python-tk@<wersja>`. Dostepnosc mozna sprawdzic poleceniem `python -c "import tkinter"`.
+Do uruchomienia `visualisations/app.py` potrzebny jest `tkinter`, ktory jest czescia interpretera Pythona, a nie pakietem pip. Na Ubuntu/Debian zainstaluj go poleceniem `sudo apt install python3-tk`; na macOS z Pythonem z Homebrew uzyj `brew install python-tk@<wersja>`. Dostepnosc mozna sprawdzic poleceniem `python -c "import tkinter"`.
 
 ### Szybki start bez sprzetu
 
@@ -212,12 +212,26 @@ Szczegolowy opis architektury: `docs/ARCHITEKTURA.md`.
 A window whose background is white when someone is present (`anybody_here = True`) and black otherwise:
 
 ```bash
-python demo_visualiser/app.py
+python visualisations/app.py
 ```
 
 ## Phone torch (demo alarm light)
 
-`phone_torch.py` turns an Android phone's torch on and off from Python. It uses only the Python standard library. The phone runs a web page (`torch.html`) in Chrome, connected to the laptop over USB.
+`visualisations/phone_torch.py` turns an Android phone's torch on and off from Python. It uses only the Python standard library. The phone runs a web page (`visualisations/torch.html`) in Chrome, connected to the laptop over USB.
+
+### Torch driven by the presence detector
+
+Add `--torch` to `monitor` or `simulate`. The torch is on only while the detector reports presence (`OBECNOSC_RUCH` or `OBECNOSC_BEZ_RUCHU`) and off for `PUSTO`, during calibration and before the first calibration. It also goes off when the program stops or the phone loses the connection.
+
+```bash
+adb reverse tcp:8765 tcp:8765
+python -m wifi_sensing monitor --port COM3 --torch     # real receiver
+python -m wifi_sensing simulate --torch                # no hardware
+```
+
+Then open `http://localhost:8765` in Chrome on the phone and tap **Start** (steps 1, 2 and 5 below). `--torch 9000` uses a different port; use the same port in `adb reverse`. Without a phone you can watch the page in a desktop browser at the same address: it turns red while someone is present.
+
+### Manual control (testing)
 
 1. On the phone, enable **Developer options → USB debugging** and plug it into the laptop.
 2. Install `adb` from [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) (a tool used for setup; not a code dependency).
@@ -227,7 +241,7 @@ python demo_visualiser/app.py
    ```
 4. Start the app:
    ```
-   python phone_torch.py
+   python visualisations/phone_torch.py
    ```
 5. In Chrome on the phone open `http://localhost:8765`, tap **Start** and allow camera access.
 6. Press **Space** in the terminal to toggle `anybody_here` (torch on/off), **q** to quit. The screen also turns red while the torch is on.
@@ -235,7 +249,7 @@ python demo_visualiser/app.py
 From other code, the torch follows the `anybody_here` flag:
 
 ```python
-from phone_torch import PhoneTorch
+from visualisations.phone_torch import PhoneTorch   # run from the repo root
 
 torch = PhoneTorch()
 torch.start()               # port 8765 by default

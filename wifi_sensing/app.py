@@ -23,6 +23,7 @@ from .events import (
     EventBus,
     JsonEventSink,
     RecordingMarkSink,
+    TorchSink,
     Trace,
 )
 from .formats import RecordingWriter, read_calibration
@@ -158,14 +159,38 @@ class Monitor:
         return None if presence is None else presence.state.value
 
 
-def run_monitor(cfg, source, *, gui=True, duration_s=None, log=print):
+def start_torch(port, log=print):
+    """
+    Serwer latarki telefonu (visualisations/phone_torch.py) na porcie `port`.
+    OSError, gdy portu nie da sie zajac.
+    """
+    from visualisations.phone_torch import PhoneTorch
+
+    torch = PhoneTorch()
+    torch.start(port=port)
+    log(f"[LATARKA] Serwer na porcie {port}. Telefon przez USB: adb reverse tcp:{port} "
+        f"tcp:{port}, potem w Chrome http://localhost:{port} i Start")
+    log("[LATARKA] Wlaczona tylko przy obecnosci (OBECNOSC_RUCH, OBECNOSC_BEZ_RUCHU)")
+    return torch
+
+
+def run_monitor(cfg, source, *, gui=True, duration_s=None, log=print, torch_port=None):
     """
     Pelny przebieg na zywo (monitor i simulate). Zwraca kod wyjscia.
     duration_s: po ilu sekundach (czas rzeczywisty) zakonczyc; None = do
     zamkniecia okna, Ctrl+C albo konca zrodla.
+    torch_port: port serwera latarki telefonu; None = bez latarki.
     """
     monitor = Monitor(cfg, source, log=log, keep_snapshots=gui)
+    torch = None
     try:
+        if torch_port is not None:
+            try:
+                torch = start_torch(torch_port, log)
+            except OSError as e:
+                log(f"[BLAD] Nie udalo sie uruchomic serwera latarki na porcie {torch_port}: {e}")
+                return 1
+            monitor.pipeline.bus.subscribe(TorchSink(torch))
         # Nagrywanie startuje przed kalibracja, zeby kalibracja tez byla w pliku
         if cfg.recording.enabled:
             monitor.start_recording(recording_path(cfg.output.recordings_dir, cfg.recording.name),
@@ -195,6 +220,10 @@ def run_monitor(cfg, source, *, gui=True, duration_s=None, log=print):
         pass
     finally:
         monitor.stop()
+        if torch is not None:
+            # Po zatrzymaniu potoku nie przyjdzie juz zadna zmiana stanu
+            torch.anybody_here = False
+            torch.stop()
         log("Laboratorium zatrzymane. Do widzenia!")
     return 0 if monitor._error is None else 1
 

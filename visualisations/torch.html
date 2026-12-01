@@ -112,7 +112,13 @@ $("start").addEventListener("click", start);
 
 const events = new EventSource("/events");
 events.onopen = () => { $("conn").textContent = "connected"; };
-events.onerror = () => { $("conn").textContent = "disconnected, retrying…"; };
+events.onerror = () => {
+  $("conn").textContent = "disconnected, retrying…";
+  // Fail-safe: no server = no presence info, so switch off. On reconnect the
+  // server sends the current state right away.
+  wanted = false;
+  applyTorch();
+};
 events.onmessage = (ev) => {
   wanted = ev.data === "on";
   applyTorch();

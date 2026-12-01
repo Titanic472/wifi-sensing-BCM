@@ -34,6 +34,8 @@ SERIAL_OVERRIDES = {
     "port": "serial.port",
     "baudrate": "serial.baudrate",
 }
+DEFAULT_TORCH_PORT = 8765
+
 SIMULATOR_OVERRIDES = {
     "seed": "simulator.seed",
     "rate": "simulator.packets_per_s",
@@ -90,6 +92,11 @@ def add_common_arguments(parser):
                              "np. 'zaklocenia: 2 dodatkowe ESP32'")
     parser.add_argument("--no-gui", action="store_true",
                         help="Bez okna wykresow (tylko konsola)")
+    parser.add_argument("--torch", nargs="?", type=int, const=DEFAULT_TORCH_PORT, default=None,
+                        metavar="PORT",
+                        help="Latarka telefonu wlaczona tylko przy obecnosci: serwer strony "
+                             "visualisations/torch.html na porcie PORT "
+                             f"(domyslnie {DEFAULT_TORCH_PORT})")
     parser.add_argument("--duration", type=float, default=None, metavar="S",
                         help="Zakoncz po tylu sekundach: monitor - czas rzeczywisty, tylko "
                              "z --no-gui; simulate - czas symulacji (domyslnie: do Ctrl+C "
@@ -166,7 +173,8 @@ def run_monitor_command(args):
     except SourceError as e:
         print(e)
         return 1
-    return run_monitor(cfg, source, gui=not args.no_gui, duration_s=args.duration)
+    return run_monitor(cfg, source, gui=not args.no_gui, duration_s=args.duration,
+                       torch_port=args.torch)
 
 
 def run_simulate_command(args):
@@ -192,7 +200,8 @@ def run_simulate_command(args):
     print("Scenariusz: " + ", ".join(f"{s:g} s {state}" for s, state in source.scenario))
     print(f"Tempo: {sim.packets_per_s:g} pakietow/s, predkosc x{sim.speed:g}, ziarno {sim.seed}")
     # Zrodlo konczy sie samo po --duration sekundach czasu symulacji
-    return run_monitor(cfg, source, gui=not args.no_gui, duration_s=None)
+    return run_monitor(cfg, source, gui=not args.no_gui, duration_s=None,
+                       torch_port=args.torch)
 
 
 def register_monitor(subparsers):

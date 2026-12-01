@@ -10,10 +10,11 @@ from recordings import DEFAULT_SEGMENTS, T0, build_entries, write_recording
 from wifi_sensing import formats
 from wifi_sensing.app import build_pipeline, recording_metadata, replay_recording
 from wifi_sensing.config import Config
-from wifi_sensing.events import RecordingMarkSink, Trace
+from wifi_sensing.events import RecordingMarkSink, TorchSink, Trace
 from wifi_sensing.model import (
     LABEL,
     MARK,
+    PRESENCE_STATES,
     RAW,
     Entry,
     LoadCalibration,
@@ -356,3 +357,38 @@ def test_pipeline_publishes_serial_lag():
     normal.bus.subscribe(normal_events.append)
     normal.run(entries)
     assert not [e for e in normal_events if e.kind == "serial_lag"]
+
+
+class RecordingTorch:
+    """Cel TorchSink zapisujacy kazde ustawienie anybody_here."""
+
+    def __init__(self):
+        self.values = []
+
+    @property
+    def anybody_here(self):
+        return self.values[-1] if self.values else False
+
+    @anybody_here.setter
+    def anybody_here(self, value):
+        self.values.append(value)
+
+
+def test_torch_follows_presence_state_after_every_frame():
+    # Obecnosc 28-60 s; ponowna kalibracja w 34 s (w trakcie obecnosci) musi zgasic latarke
+    entries = build_entries(DEFAULT_SEGMENTS, 75, seed=3,
+                            commands=[(0, "calibrate", None), (34, "calibrate", None)])
+    pipeline = build_pipeline(make_cfg(delay=2.0, duration=20.0))
+    torch = pipeline.bus.subscribe(TorchSink(RecordingTorch())).target
+    positive = {s.value for s in PRESENCE_STATES}
+    states = []
+
+    def check(obs):
+        state = obs.detectors["presence"]["state"]
+        states.append(state)
+        assert torch.anybody_here == (state in positive), (obs.time, state)
+
+    pipeline.add_observer(check)
+    pipeline.run(entries)
+    assert positive & set(states) and State.CALIBRATING.value in states
+    assert True in torch.values and torch.values[-1] is False

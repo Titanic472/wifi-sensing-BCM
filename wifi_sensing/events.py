@@ -3,7 +3,8 @@ Szyna zdarzen i odbiorcy.
 
 Potok, filtry i detektory tylko zwracaja zdarzenia (Event). Wszystko, co
 robi I/O, jest odbiorca szyny: konsola, pliki JSON w zdarzenia/, alarm,
-znaczniki w nagraniu, zapis kalibracji w kalibracje/, a do oceny Trace.
+latarka telefonu, znaczniki w nagraniu, zapis kalibracji w kalibracje/,
+a do oceny Trace.
 Odbiorcy dzialaja w watku przetwarzania, w kolejnosci subskrypcji.
 
 Zdarzenia potoku (sender "pipeline"):
@@ -40,6 +41,8 @@ RECORDING = "recording"
 
 # Nazwa detektora w komunikatach konsoli
 CONSOLE_TAGS = {"presence": "OBECNOSC"}
+
+PRESENCE_VALUES = frozenset(s.value for s in PRESENCE_STATES)
 
 
 class EventBus:
@@ -88,7 +91,7 @@ def is_alarm(event):
     if event.kind != "state_change":
         return False
     return (event.data.get("previous") == State.EMPTY.value
-            and event.data.get("state") in {s.value for s in PRESENCE_STATES})
+            and event.data.get("state") in PRESENCE_VALUES)
 
 
 def state_message(event):
@@ -190,6 +193,29 @@ class AlarmSink:
         if is_alarm(event):
             self.log(f"[ALARM {clock_text(event.time)}] Wykryto obecnosc w pomieszczeniu! "
                      f"{state_message(event)}")
+
+
+class TorchSink:
+    """
+    Latarka telefonu (visualisations/phone_torch.py) albo inny cel z atrybutem
+    `anybody_here`: True tylko przy obecnosci (OBECNOSC_RUCH, OBECNOSC_BEZ_RUCHU),
+    False przy PUSTO, w czasie kalibracji i bez kalibracji.
+    """
+
+    # Te zdarzenia zmieniaja stan detektora bez state_change: po nich jest
+    # KALIBRACJA, BRAK_KALIBRACJI albo PUSTO
+    CALIBRATION_KINDS = frozenset({"calibration_started", "calibration_finished",
+                                   "calibration_failed", "calibration_loaded"})
+
+    def __init__(self, target, detector="presence"):
+        self.target = target
+        self.detector = detector
+
+    def __call__(self, event):
+        if event.kind == "state_change" and event.sender == self.detector:
+            self.target.anybody_here = event.data.get("state") in PRESENCE_VALUES
+        elif event.kind in self.CALIBRATION_KINDS and not event.data.get("ignored"):
+            self.target.anybody_here = False
 
 
 class JsonEventSink:

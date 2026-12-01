@@ -15,6 +15,7 @@ from wifi_sensing.events import (
     EventBus,
     JsonEventSink,
     RecordingMarkSink,
+    TorchSink,
     Trace,
     is_alarm,
 )
@@ -76,6 +77,32 @@ def test_alarm_only_from_empty_to_presence():
     assert len(logs) == 2 and all(line.startswith("[ALARM") for line in logs)
     assert not is_alarm(Event(T, "pipeline", "label", {}))
 
+
+
+def test_torch_on_only_for_presence():
+    torch = SimpleNamespace(anybody_here=False)
+    sink = TorchSink(torch)
+    sink(state_event("PUSTO", "OBECNOSC_RUCH"))
+    assert torch.anybody_here is True
+    sink(state_event("OBECNOSC_RUCH", "OBECNOSC_BEZ_RUCHU"))
+    assert torch.anybody_here is True
+    sink(state_event("OBECNOSC_BEZ_RUCHU", "PUSTO"))
+    assert torch.anybody_here is False
+    sink(state_event("PUSTO", "OBECNOSC_RUCH", sender="other"))   # inny detektor
+    sink(Event(T, "pipeline", "label", {"label": "OBECNOSC_RUCH"}))  # etykieta to nie wynik
+    assert torch.anybody_here is False
+
+
+def test_torch_off_when_calibration_changes_detector_state():
+    torch = SimpleNamespace(anybody_here=True)
+    sink = TorchSink(torch)
+    sink(Event(T, "pipeline", "calibration_started", {"ignored": True}))  # stan bez zmian
+    assert torch.anybody_here is True
+    for kind in ("calibration_started", "calibration_finished", "calibration_failed",
+                 "calibration_loaded"):
+        torch.anybody_here = True
+        sink(Event(T, "pipeline", kind, {"ignored": False}))
+        assert torch.anybody_here is False, kind
 
 def test_console_messages():
     logs = []

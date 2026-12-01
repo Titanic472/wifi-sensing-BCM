@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from wifi_sensing import cli
+from wifi_sensing import app, cli
 from wifi_sensing.app import replay_recording
 from wifi_sensing.formats import read_recording
 
@@ -96,6 +96,63 @@ def test_simulate_headless_records_and_replays(tmp_path, capsys):
     assert trace.transitions == trace.live_transitions
     assert trace.transitions[0][1:] == ("PUSTO", "OBECNOSC_RUCH")
 
+
+
+@pytest.mark.parametrize("command", ["monitor", "simulate"])
+def test_torch_option(command):
+    parse = cli.build_parser().parse_args
+    assert parse([command]).torch is None
+    assert parse([command, "--torch"]).torch == cli.DEFAULT_TORCH_PORT == 8765
+    assert parse([command, "--torch", "9000"]).torch == 9000
+
+
+class FakeTorch:
+    def __init__(self, port):
+        self.port = port
+        self.values = []
+        self.stopped = False
+
+    @property
+    def anybody_here(self):
+        return self.values[-1] if self.values else False
+
+    @anybody_here.setter
+    def anybody_here(self, value):
+        self.values.append(value)
+
+    def stop(self):
+        self.stopped = True
+
+
+def test_simulate_drives_torch_from_presence(tmp_path, monkeypatch, capsys):
+    torches = []
+
+    def fake_start_torch(port, log=print):
+        torches.append(FakeTorch(port))
+        return torches[-1]
+
+    monkeypatch.setattr(app, "start_torch", fake_start_torch)
+    argv = ["simulate", "--no-gui", "--speed", "0", "--duration", "75", "--seed", "4",
+            "--calib-delay", "2", "--calib-seconds", "20", "--no-extras",
+            "--scenario", "0:pusto,30:ruch,45:bez_ruchu,58:ruch,66:pusto",
+            "--events-dir", str(tmp_path / "zdarzenia"),
+            "--calibration-dir", str(tmp_path / "kalibracje"), "--torch"]
+    assert cli.main(argv) == 0
+    (torch,) = torches
+    assert torch.port == 8765 and torch.stopped
+    assert True in torch.values and torch.values[-1] is False
+
+
+def test_torch_port_busy_is_an_error(tmp_path, monkeypatch, capsys):
+    def busy(port, log=print):
+        raise OSError("Address already in use")
+
+    monkeypatch.setattr(app, "start_torch", busy)
+    argv = ["simulate", "--no-gui", "--speed", "0", "--duration", "5",
+            "--events-dir", str(tmp_path / "zdarzenia"),
+            "--calibration-dir", str(tmp_path / "kalibracje"), "--torch", "9000"]
+    assert cli.main(argv) == 1
+    assert "serwera latarki na porcie 9000" in capsys.readouterr().out
 
 def test_package_imports_without_matplotlib_and_pyserial():
     code = ("import sys, wifi_sensing.cli, wifi_sensing.app, wifi_sensing.gui, "
