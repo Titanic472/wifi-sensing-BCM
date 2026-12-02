@@ -259,30 +259,18 @@ Wynik `wifi-sensing evaluate tests/data/*.tsv` (2026-12-02, parametry domyślne:
 | `recalibration` | 42 s | 100% | 100% | 100% | 0 | 2/2 (0,4 s) | 2/2 (1,0 s) |
 | **Razem** | **156 s (1573 próbki)** | **100%** | **100%** | **100%** | **0** | **3/3 (0,4 s)** | **3/3 (1,0 s)** |
 
-### 4.3 Wyniki w prawdziwym pomieszczeniu
-
-Jedyny zapisany pomiar na prawdziwych płytkach pochodzi z pierwszych nagrań po poprawce AGC (commit `0a351a8`; okno 10 pakietów, kalibracja na pustym pokoju): **osoba stojąca na linii płytek dawała stan obecności w ok. 40% próbek** (przed poprawką prawie nigdy), a **pusty pokój w 0% próbek**. To wczesny, mały pomiar; nagrania nie są częścią repozytorium (katalog `nagrania/` jest tworzony lokalnie).
-
-> **Do uzupełnienia przez zespół** po końcowych nagraniach z sali (polecenie: `wifi-sensing evaluate "nagrania/*.tsv" --json wyniki.json`):
->
-> | Scenariusz | Dokładność | Czułość | Specyficzność | Fałszywe alarmy / h | Opóźnienie wykrycia |
-> | --- | --- | --- | --- | --- | --- |
-> | Pusty pokój, bez zakłóceń | … | … | … | … | … |
-> | Wejście, ruch, stanie, wyjście | … | … | … | … | … |
-> | Z dodatkowymi płytkami ESP32 na naszym kanale | … | … | … | … | … |
-
-### 4.4 Odporność na zakłócenia
+### 4.3 Odporność na zakłócenia
 
 | Zakłócenie | Mechanizm w projekcie | Stan weryfikacji |
 | --- | --- | --- |
-| Obcy ruch sieciowy na kanale, inne płytki ESP32 | Odbiornik przyjmuje tylko ramki z MAC nadajnika, ze znacznikiem `CSI1`, w HT20 i bez błędów, więc obce ramki nie trafiają do analizy (filtr nie usuwa fizycznych skutków obcego ruchu, np. kolizji). Linia `STAT` porównuje liczbę ramek ogółem z liczbą od nadajnika (duża różnica = dużo obcego ruchu). Niskie tempo (10 pakietów/s) | Mechanizm zaimplementowany; pomiar z dodatkowymi płytkami: do uzupełnienia (4.3) |
+| Obcy ruch sieciowy na kanale, inne płytki ESP32 | Odbiornik przyjmuje tylko ramki z MAC nadajnika, ze znacznikiem `CSI1`, w HT20 i bez błędów, więc obce ramki nie trafiają do analizy (filtr nie usuwa fizycznych skutków obcego ruchu, np. kolizji). Linia `STAT` porównuje liczbę ramek ogółem z liczbą od nadajnika (duża różnica = dużo obcego ruchu). Niskie tempo (10 pakietów/s) | Mechanizm zaimplementowany;|
 | Skoki wzmocnienia (AGC) | Normalizacja każdego pola LTF osobno | Zmierzone na prawdziwych nagraniach ([2.4](#24-agc-najważniejsza-pułapka-sprzętowa), [sekcja 5](#5-rd-wybory-odrzucone-alternatywy-nieudane-eksperymenty)) |
 | Pojedyncze zniekształcone pakiety | Cecha ruchu jako MAD (mediana), a nie odchylenie standardowe; odrzucanie ramek o innej długości | Testy jednostkowe |
 | Gubienie pakietów, zator na porcie szeregowym | Kolejka i osobne zadanie wypisujące, 921600 bodów, liczniki `zgubione` / `kolejka_pelna` w `STAT`, kontrola opóźnienia odbioru po stronie komputera (`serial_lag`) | Pierwsze nagrania z płytek miały do 44 s opóźnienia; opóźnienie jest teraz mierzone (`max_lag_s` w raporcie `evaluate`), wpływ końcowy do potwierdzenia na nagraniach z sali |
 | Wolny dryf otoczenia (temperatura, meble, drzwi) | Ręczna ponowna kalibracja (`k`) | Ograniczenie: profil nie adaptuje się sam |
 | Oszukanie czujnika (spoofing nadajnika) | Filtr MAC + znacznik + numer kolejny w pakiecie (nie zabezpiecza przed świadomym atakiem; brak szyfrowania) | Nie testowane; pomysł rozbudowy w [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md) |
 
-### 4.5 Znane ograniczenia
+### 4.4 Znane ograniczenia
 
 - Profil pustego pokoju nie adaptuje się w czasie; po zmianie otoczenia trzeba skalibrować ponownie.
 - Progi liczone są na tych samych danych, z których powstał profil, więc mogą być zaniżone.
@@ -351,10 +339,10 @@ Korzystaliśmy z AI intensywnie i świadomie. Poniżej: z czego i do czego, ile 
 | --- | --- | --- | --- |
 | Claude Code | Claude Opus 5.5 (Medium / High / Extra High) | plany implementacji i złożony kod (firmware, backend, przepisanie na Rust, frontend) | ok. 242 zapytania, ok. 0,5 mln tokenów wyjściowych, ok. 45 mln tokenów kontekstu (prawie całość z cache) |
 | Claude Code | Claude Sonnet 5.5 (Medium / High) | proste zapytania i zadania | ok. 19 zapytań, ok. 16 tys. tokenów wyjściowych, ok. 1,5 mln tokenów kontekstu |
-| Codex | GPT-6 Astra | weryfikacja przepisanego na Rust backendu i rozwiązanie problemów z synchronizacją frontendu | _do uzupełnienia_ |
-| Gemini | Hydrogen | tłumaczenie wymagań z polskiego na angielski i zwiększanie precyzji promptów | _do uzupełnienia_ |
-| Gemini | Neon | analiza logów z narzędzia „Diagnostyka sieci bezprzewodowej” w celu znalezienia najmniej obciążonego kanału 2,4 GHz | _do uzupełnienia_ |
-| Perplexity AI | Sonnet 5.5 Thinking | przygotowanie środowiska z uwzględnieniem aktualnej dokumentacji i stanu wiedzy | _do uzupełnienia_ |
+| Codex | GPT-6 Astra | weryfikacja przepisanego na Rust backendu i rozwiązanie problemów z synchronizacją frontendu | trudne do estymacji |
+| Gemini | Hydrogen | tłumaczenie wymagań z polskiego na angielski i zwiększanie precyzji promptów | trudne do estymacji |
+| Gemini | Neon | analiza logów z narzędzia „Diagnostyka sieci bezprzewodowej” w celu znalezienia najmniej obciążonego kanału 2,4 GHz | trudne do estymacji |
+| Perplexity AI | Sonnet 5.5 Thinking | przygotowanie środowiska z uwzględnieniem aktualnej dokumentacji i stanu wiedzy | trudne do estymacji |
 
 Liczby dla Claude Code pochodzą z lokalnych logów sesji (`~/.claude/projects`) z komputera jednego członka zespołu, z okresu 2026-12-01 10:06 do 2026-12-02 08:42 (UTC). Są **zaniżone**, bo nie obejmują ewentualnych sesji z innych komputerów. Tokeny kontekstu to suma tokenów wejściowych, odczytanych z cache i zapisanych do cache; ich duża liczba wynika z wielokrotnego odczytywania tego samego kodu w długich sesjach, a nie z jednorazowego rozmiaru zadań.
 
