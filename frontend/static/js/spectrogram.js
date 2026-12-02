@@ -87,7 +87,7 @@ export class Spectrogram {
     const n = amps.length;
     if (!n) return;
     if (n !== this.rows) {
-      // Jak w starym GUI: ramki innej długości pomijamy, chyba że nowa długość się utrzyma
+      // Ramki innej długości pomijamy, chyba że nowa długość się utrzyma
       if (n === this.pendingLen) this.pendingCount++;
       else { this.pendingLen = n; this.pendingCount = 1; }
       if (this.rows && this.pendingCount < RELENGTH_FRAMES) return;

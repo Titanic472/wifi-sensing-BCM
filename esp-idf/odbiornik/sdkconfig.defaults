@@ -5,7 +5,7 @@ CONFIG_FREERTOS_HZ=1000
 # Konsola na UART0 (piny jak na DevKitC: TX GPIO1, RX GPIO3) z predkoscia 921600.
 # W ESP-IDF 5.x predkosc konsoli mozna zmienic tylko przy "Custom UART";
 # przy domyslnej konsoli linia CONFIG_ESP_CONSOLE_UART_BAUDRATE jest ignorowana.
-# Predkosc musi sie zgadzac z serial.baudrate / --baudrate w Pythonie.
+# Predkosc musi sie zgadzac z serial.baudrate / --baudrate programu.
 CONFIG_ESP_CONSOLE_UART_CUSTOM=y
 CONFIG_ESP_CONSOLE_UART_CUSTOM_NUM_0=y
 CONFIG_ESP_CONSOLE_UART_TX_GPIO=1

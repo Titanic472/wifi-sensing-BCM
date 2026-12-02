@@ -19,7 +19,7 @@
 // odbiornika "razem" >> "od nadajnika" oznacza duzo obcego ruchu na kanale.
 #define CSI_WIFI_CHANNEL 6
 
-// Tempo nadawania. Python (okno detektora, kalibracja) zaklada ~10 pakietow/s.
+// Tempo nadawania. Program (okno detektora, kalibracja) zaklada ~10 pakietow/s.
 // Linia CSI ma ok. 800-900 znakow; przy 921600 bodow (konsola odbiornika,
 // sdkconfig.defaults) port miesci ok. 100 takich linii/s. Organizatorzy prosza
 // o mozliwie niskie tempo, bo wszystkie zespoly dziela pasmo.

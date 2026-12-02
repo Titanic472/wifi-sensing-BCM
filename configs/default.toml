@@ -1,6 +1,6 @@
 # Domyslna konfiguracja wifi_sensing.
 #
-# Wartosci musza byc takie same jak domyslne w wifi_sensing/config.py
+# Wartosci musza byc takie same jak domyslne w crates/wifi-sensing/src/config.rs
 # (pilnuje tego test). Wlasne ustawienia najlepiej trzymac w osobnym pliku
 # z tylko zmienionymi kluczami i podawac go przez --config. Opcje z linii
 # polecen nadpisuja oba pliki.
@@ -8,7 +8,7 @@
 [serial]
 # Port odbiornika: COM3 (Windows), /dev/ttyUSB0 (Linux),
 # /dev/cu.SLAB_USBtoUART (macOS). Pusty = trzeba podac --port.
-# Liste portow pokazuje: python -m serial.tools.list_ports -v
+# Liste portow pokazuje monitor uruchomiony bez --port.
 port = ""
 # Musi byc taka sama jak w odbiorniku (esp-idf/odbiornik/sdkconfig.defaults)
 baudrate = 921600

@@ -2,6 +2,9 @@
 __pycache__/
 *.py[cod]
 
-# Dane generowane przez python -m wifi_sensing
+# Dane generowane przez wifi-sensing
 zdarzenia/
 kalibracje/
+
+# Rust
+/target/

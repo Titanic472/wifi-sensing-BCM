@@ -1,0 +1,19 @@
+[package]
+name = "wifi-cli"
+description = "Linia polecen: wifi-sensing <monitor | simulate | evaluate | experiment | torch>"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "wifi-sensing"
+path = "src/main.rs"
+
+[dependencies]
+wifi-sensing.workspace = true
+wifi-eval.workspace = true
+wifi-panel.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+ctrlc.workspace = true
+crossterm.workspace = true

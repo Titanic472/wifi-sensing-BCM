@@ -10,7 +10,7 @@
 //   od nadajnika liczona jest linia bazowa wzmocnienia (AGC + FFT) i wzmocnienie
 //   zostaje na niej wymuszone. Klasyczne ESP32 tego nie ma - komponent
 //   esp_csi_gain_ctrl dostarcza dla niego pusta biblioteke, a uklad nie podaje
-//   wzmocnienia w rx_ctrl. Tam skale pakietu wyrownuje normalizacja w Pythonie
+//   wzmocnienia w rx_ctrl. Tam skale pakietu wyrownuje normalizacja w programie
 //   (filtr agc_normalization), a STAT pokazuje zakres RSSI,
 // - tylko nasze pakiety: MAC nadajnika + znacznik w tresci + HT20 bez bledow,
 //   wiec wszystkie ramki maja ta sama dlugosc i uklad podnosnych,
@@ -41,7 +41,7 @@
 #define LOGI(fmt, ...) printf("[%s] " fmt "\n", TAG, ##__VA_ARGS__)
 #define LOGW(fmt, ...) printf("[%s] UWAGA: " fmt "\n", TAG, ##__VA_ARGS__)
 
-// ---------------- Ustawienia ----------------
+// Ustawienia
 // 1 = zablokuj AGC na linii bazowej (zalecane), 0 = AGC automatyczne
 // (wtedy w STAT widac, jak bardzo skacze wzmocnienie).
 // Dziala tylko na ukladach, dla ktorych komponent ma implementacje
@@ -54,10 +54,9 @@
 #define GAIN_CTRL 0
 #endif
 // Ile pakietow od nadajnika zbierac do linii bazowej wzmocnienia. Przy 10/s
-// to 5 s - konczy sie przed kalibracja w Pythonie (10 s opoznienia).
+// to 5 s - konczy sie przed kalibracja w programie (10 s opoznienia).
 // W tym czasie nikt nie powinien stac miedzy plytkami.
 #define GAIN_CALIB_PACKETS 50
-// --------------------------------------------
 
 #define CSI_MAX_LEN 384
 #define QUEUE_LEN 16
