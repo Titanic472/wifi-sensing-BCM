@@ -19,6 +19,7 @@ use axum::body::Body;
 use axum::extract::{Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::response::Response;
+use axum::serve::{ListenerExt, TapIo};
 use axum::Router;
 use rust_embed::RustEmbed;
 use serde_json::{json, Value};
@@ -198,9 +199,9 @@ async fn dispatch(State(state): State<AppState>, request: Request) -> Response {
     let method = request.method().clone();
     if method == Method::GET {
         match path.as_str() {
-            "/" | "/index.html" => serve_static("index.html"),
+            "/" | "/index.html" => serve_static("index.html", request.headers()),
             "/stream" => serve_stream(state.hub),
-            p if p.starts_with("/static/") => serve_static(&p["/static/".len()..]),
+            p if p.starts_with("/static/") => serve_static(&p["/static/".len()..], request.headers()),
             _ => not_found(),
         }
     } else if method == Method::POST {
@@ -232,14 +233,28 @@ fn json_response(status: StatusCode, pairs: &[(&str, Value)]) -> Response {
     send(status, "application/json; charset=utf-8", py_json_object(pairs).into_bytes())
 }
 
-fn serve_static(relative: &str) -> Response {
+/// Plik frontendu z ETag (skrot tresci): przy ponownym wejsciu przegladarka
+/// dostaje 304 zamiast calego pliku.
+fn serve_static(relative: &str, headers: &HeaderMap) -> Response {
     if !safe_relative(relative) {
         return not_found();
     }
-    match StaticFiles::get(relative) {
-        Some(file) => send(StatusCode::OK, content_type(relative), file.data.into_owned()),
-        None => not_found(),
-    }
+    let Some(file) = StaticFiles::get(relative) else {
+        return not_found();
+    };
+    let hash = file.metadata.sha256_hash();
+    let etag = format!("\"{}\"", hash[..12].iter().map(|b| format!("{b:02x}")).collect::<String>());
+    let fresh = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.split(',').any(|tag| tag.trim().trim_start_matches("W/") == etag));
+    let mut response = if fresh {
+        send(StatusCode::NOT_MODIFIED, content_type(relative), Vec::new())
+    } else {
+        send(StatusCode::OK, content_type(relative), file.data.into_owned())
+    };
+    response.headers_mut().insert(header::ETAG, HeaderValue::from_str(&etag).unwrap());
+    response
 }
 
 fn serve_stream(hub: Arc<Hub>) -> Response {
@@ -329,6 +344,17 @@ async fn post_key(state: AppState, request: Request) -> Response {
     json_response(StatusCode::OK, &[("ok", json!(true)), ("key", json!(key))])
 }
 
+/// Gniazdo z TCP_NODELAY na kazdym polaczeniu (axum domyslnie go nie ustawia).
+/// Bez tego algorytm Nagle'a razem z opoznionym ACK klienta przetrzymuje male
+/// wiadomosci SSE i konce odpowiedzi nawet ~200 ms: lokalnie tego nie widac,
+/// ale na innych urzadzeniach w sieci panel sie tnie i wolno wczytuje.
+pub(crate) fn nodelay(listener: tokio::net::TcpListener) -> TapIo<tokio::net::TcpListener, fn(&mut tokio::net::TcpStream)> {
+    fn set(stream: &mut tokio::net::TcpStream) {
+        let _ = stream.set_nodelay(true);
+    }
+    listener.tap_io(set as fn(&mut tokio::net::TcpStream))
+}
+
 /// HTTP + SSE w watkach w tle (wlasny runtime tokio). Port 0 = wolny port (testy).
 pub struct PanelServer {
     hub: Arc<Hub>,
@@ -387,7 +413,7 @@ impl PanelServer {
             return Ok(());
         };
         let _enter = runtime.enter();
-        let listener = tokio::net::TcpListener::from_std(listener)?;
+        let listener = nodelay(tokio::net::TcpListener::from_std(listener)?);
         let app = router(self.hub.clone(), self.commands.clone());
         let mut stop = self.shutdown.subscribe();
         runtime.spawn(async move {

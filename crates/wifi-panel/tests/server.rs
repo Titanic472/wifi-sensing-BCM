@@ -56,6 +56,19 @@ fn static_files() {
 }
 
 #[test]
+fn static_files_revalidate_with_etag() {
+    let (server, _) = start_server();
+    let addr = server.local_addr();
+    let res = get(addr, "/static/css/app.css");
+    let etag = res.header("etag").expect("brak ETag").to_string();
+    let res = request(addr, "GET", "/static/css/app.css", b"", &[("If-None-Match", &etag)]);
+    assert_eq!(res.status, 304);
+    assert!(res.body.is_empty());
+    let res = request(addr, "GET", "/static/css/app.css", b"", &[("If-None-Match", "\"inny\"")]);
+    assert_eq!(res.status, 200);
+}
+
+#[test]
 fn keys_send_pipeline_commands() {
     let (server, commands) = start_server();
     for key in ["k", "1", "0"] {

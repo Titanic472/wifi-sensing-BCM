@@ -101,7 +101,7 @@ impl PhoneTorch {
         let (shutdown, mut stop) = watch::channel(false);
         {
             let _enter = runtime.enter();
-            let listener = tokio::net::TcpListener::from_std(listener)?;
+            let listener = crate::server::nodelay(tokio::net::TcpListener::from_std(listener)?);
             let app = Router::new().fallback(dispatch).with_state(self.clone());
             runtime.spawn(async move {
                 let _ = axum::serve(listener, app)
