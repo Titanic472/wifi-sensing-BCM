@@ -140,6 +140,7 @@ pub struct PresenceDetector {
     since_eval: usize,
     candidate: Option<State>,
     candidate_count: i64,
+    last_frame_time: Option<f64>,
 }
 
 impl Default for PresenceDetector {
@@ -163,6 +164,7 @@ impl PresenceDetector {
             since_eval: 0,
             candidate: None,
             candidate_count: 0,
+            last_frame_time: None,
         }
     }
 
@@ -193,6 +195,9 @@ impl PresenceDetector {
         self.since_eval = 0;
         self.candidate = None;
         self.candidate_count = 0;
+        self.motion_score = 0.0;
+        self.deviation_score = 0.0;
+        self.last_frame_time = None;
     }
 
     /// Dlugosc okna w pakietach przy danym tempie (round jak w Pythonie: do parzystej).
@@ -209,9 +214,18 @@ impl PresenceDetector {
             self.candidate_count = 0;
             return None;
         }
-        if Some(raw) != self.candidate {
+        let same_candidate = self.candidate.is_some_and(|candidate| {
+            candidate == raw
+                || (self.state == State::Empty
+                    && matches!(candidate, State::Motion | State::Static)
+                    && matches!(raw, State::Motion | State::Static))
+        });
+        if !same_candidate {
             self.candidate = Some(raw);
             self.candidate_count = 0;
+        } else if self.state == State::Empty && matches!(raw, State::Motion | State::Static) {
+            // Presence can alternate between motion and static while still confirming entry.
+            self.candidate = Some(raw);
         }
         self.candidate_count += 1;
         if self.candidate_count < self.confirmations {
@@ -340,13 +354,39 @@ impl Detector for PresenceDetector {
     }
 
     fn process(&mut self, frame: &Frame) -> Vec<Event> {
-        let Some(k) = self.calibration.as_ref() else {
+        let Some((profile_len, window, step, packets_per_s)) = self
+            .calibration
+            .as_ref()
+            .map(|k| (k.profile.len(), k.window, k.step, k.packets_per_s))
+        else {
             return Vec::new();
         };
-        if frame.amplitudes.len() != k.profile.len() {
+        if !frame.time.is_finite()
+            || frame.amplitudes.iter().any(|a| !a.is_finite() || *a < 0.0)
+            || frame.amplitudes.len() != profile_len
+        {
             return Vec::new(); // ramka nie pasuje do kalibracji
         }
-        let (window, step) = (k.window, k.step);
+
+        if let Some(previous_time) = self.last_frame_time {
+            if frame.time == previous_time {
+                return Vec::new();
+            }
+            let gap_limit = if packets_per_s.is_finite() && packets_per_s > 0.0 {
+                let duration = (window as f64 / packets_per_s) * 2.0;
+                (duration.is_finite() && duration > 0.0).then_some(duration)
+            } else {
+                None
+            };
+            if frame.time < previous_time
+                || gap_limit.is_some_and(|limit| frame.time - previous_time > limit)
+            {
+                // A stream gap or new timestamp epoch invalidates pending evidence, not state.
+                self.reset_window();
+            }
+        }
+        self.last_frame_time = Some(frame.time);
+
         self.window.push_back(frame.amplitudes.clone());
         if self.window.len() > window {
             self.window.pop_front();
@@ -362,6 +402,9 @@ impl Detector for PresenceDetector {
         self.since_eval = 0;
 
         let rows: Vec<&[f64]> = self.window.iter().map(|a| a.as_slice()).collect();
+        let Some(k) = self.calibration.as_ref() else {
+            return Vec::new();
+        };
         let (motion, deviation) = compute_features(&rows, &k.profile, &k.std);
         self.motion_score = motion / k.motion_threshold;
         self.deviation_score = deviation / k.deviation_threshold;
@@ -369,7 +412,26 @@ impl Detector for PresenceDetector {
         let raw = if self.motion_score > 1.0 {
             State::Motion
         } else if self.deviation_score > 1.0 {
-            State::Static
+            if self.state == State::Empty {
+                let median = numeric::column_median(&rows);
+                let median_deviation = numeric::mean(
+                    &median
+                        .iter()
+                        .zip(k.profile.iter())
+                        .zip(k.std.iter())
+                        .map(|((m, p), s)| (m - p).abs() / s)
+                        .collect::<Vec<_>>(),
+                );
+                if median_deviation > k.deviation_threshold {
+                    State::Static
+                } else {
+                    State::Empty
+                }
+            } else {
+                // Corroboration is only an entry gate; while occupied, keep the
+                // established mean/MAD classification for subtype and exit timing.
+                State::Static
+            }
         } else {
             State::Empty
         };
@@ -378,5 +440,77 @@ impl Detector for PresenceDetector {
 
     fn snapshot(&self) -> DetectorSnapshot {
         DetectorSnapshot { state: self.state, motion_score: self.motion_score, deviation_score: self.deviation_score }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn detector(state: State, confirmations: i64) -> PresenceDetector {
+        let mut detector = PresenceDetector::new(1.0, 1.5, 99.0, confirmations);
+        detector.state = state;
+        detector
+    }
+
+    #[test]
+    fn alternating_occupancy_candidates_confirm_presence() {
+        let mut detector = detector(State::Empty, 3);
+
+        assert!(detector.hysteresis(State::Motion, 1.0).is_none());
+        assert!(detector.hysteresis(State::Static, 2.0).is_none());
+        assert!(detector.hysteresis(State::Motion, 3.0).is_some());
+        assert_eq!(detector.state, State::Motion);
+    }
+
+    #[test]
+    fn empty_candidate_interrupts_occupancy_confirmation() {
+        let mut detector = detector(State::Empty, 3);
+
+        assert!(detector.hysteresis(State::Motion, 1.0).is_none());
+        assert!(detector.hysteresis(State::Static, 2.0).is_none());
+        assert!(detector.hysteresis(State::Empty, 3.0).is_none());
+        assert!(detector.hysteresis(State::Motion, 4.0).is_none());
+        assert!(detector.hysteresis(State::Static, 5.0).is_none());
+        assert_eq!(detector.state, State::Empty);
+    }
+
+    #[test]
+    fn subtype_and_exit_transitions_still_require_stable_candidates() {
+        let mut detector = detector(State::Motion, 2);
+
+        assert!(detector.hysteresis(State::Static, 1.0).is_none());
+        assert!(detector.hysteresis(State::Motion, 2.0).is_none());
+        assert!(detector.hysteresis(State::Static, 3.0).is_none());
+        assert!(detector.hysteresis(State::Static, 4.0).is_some());
+        assert_eq!(detector.state, State::Static);
+
+        assert!(detector.hysteresis(State::Empty, 5.0).is_none());
+        assert!(detector.hysteresis(State::Static, 6.0).is_none());
+        assert!(detector.hysteresis(State::Empty, 7.0).is_none());
+        assert!(detector.hysteresis(State::Empty, 8.0).is_some());
+        assert_eq!(detector.state, State::Empty);
+    }
+
+    #[test]
+    fn single_occupancy_transient_does_not_change_empty_state() {
+        let mut detector = detector(State::Empty, 3);
+
+        assert!(detector.hysteresis(State::Motion, 1.0).is_none());
+        assert!(detector.hysteresis(State::Empty, 2.0).is_none());
+        assert_eq!(detector.state, State::Empty);
+        assert_eq!(detector.candidate_count, 0);
+    }
+
+    #[test]
+    fn reset_window_clears_feature_scores() {
+        let mut detector = detector(State::Empty, 3);
+        detector.motion_score = 2.0;
+        detector.deviation_score = 3.0;
+
+        detector.reset_window();
+
+        assert_eq!(detector.motion_score, 0.0);
+        assert_eq!(detector.deviation_score, 0.0);
     }
 }

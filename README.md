@@ -112,7 +112,12 @@ Wyniki zapisywane sa w folderach:
 3. **Cechy w oknie** (domyslnie 1 s pakietow):
    - ruch: odporne odchylenie w czasie (MAD) na kazdej podnosnej, srednio po podnosnych; pojedynczy znieksztalcony pakiet go nie podbija,
    - odchylenie od pustego pokoju: roznica sredniego profilu w oknie i profilu z kalibracji, w jednostkach odchylenia z kalibracji.
-4. **Progi**: percentyl cech z kalibracji (`percentile`, domyslnie 99) razy margines (`margin`, domyslnie 1,5). Ruch ponad progiem daje `OBECNOSC_RUCH`, w przeciwnym razie odchylenie ponad progiem daje `OBECNOSC_BEZ_RUCHU`. Zmiana stanu wymaga `confirmations` (domyslnie 3) zgodnych ocen z rzedu.
+4. **Progi**: percentyl cech z kalibracji (`percentile`, domyslnie 99) razy margines (`margin`, domyslnie 1,5). Ruch ponad progiem daje `OBECNOSC_RUCH`, w przeciwnym razie odchylenie ponad progiem sugeruje `OBECNOSC_BEZ_RUCHU`.
+5. **Potwierdzanie obecnosci**: przy wyjsciu ze stanu `PUSTO` wyniki ruchu i bezruchu licza sie wspolnie do `confirmations` (domyslnie 3). Naprzemienne rozpoznawanie ruchu i bezruchu nie blokuje juz wejscia w obecnosc. Zmiana podtypu aktywnosci i powrot do `PUSTO` nadal wymagaja kolejnych zgodnych ocen.
+6. **Ochrona przed pojedynczym zakloceniem**: wejscie z `PUSTO` w obecnosc statyczna wymaga dodatkowo odchylenia medianowego profilu okna ponad prog. Pojedynczy pakiet o zmienionym ksztalcie nie wystarcza do potwierdzenia obecnosci. Po potwierdzeniu obecnosci ten dodatkowy warunek nie jest stosowany, zeby nie gubic osoby podczas przejscia ruch/bezruch.
+7. **Przerwy w danych**: po przerwie dluzszej niz dwukrotny czas okna wynikajacy z kalibracji albo cofnieciu czasu ramki detektor odrzuca stare okno i oczekujace potwierdzenia. Identyczny znacznik czasu oraz ramki z niepoprawnymi amplitudami sa pomijane. Nowa decyzja wymaga zebrania swiezych probek; ostatni potwierdzony stan pozostaje do tego czasu bez zmian.
+
+Te zabezpieczenia nie sa osobnym monitorem utraty polaczenia: podczas calkowitej ciszy detektor nie otrzymuje ramek i nie moze sam oglosic braku aktualnych danych. Profil pustego pokoju nie jest automatycznie adaptowany, aby nie nauczyc sie nieruchomej osoby jako tla. Po zmianie ustawienia plytek lub otoczenia nalezy ponownie skalibrowac pusty pokoj. Skutecznosc FP/FN wymaga pomiarow na rzeczywistych, oznaczonych nagraniach.
 
 Obliczenia (sumy, mediana, percentyl, odchylenie) odtwarzaja numpy z wersji Python, wiec nagrania wzorcowe daja te same progi i decyzje.
 
