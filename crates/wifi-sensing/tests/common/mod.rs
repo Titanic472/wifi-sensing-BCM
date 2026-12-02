@@ -1,5 +1,5 @@
 //! Pomocnicze funkcje testow: szybkie (bez czasu rzeczywistego) budowanie
-//! wpisow jak z przebiegu na zywo (port tests/recordings.py) i zrodla z listy.
+//! wpisow jak z przebiegu na zywo i zrodla z listy.
 #![allow(dead_code)]
 
 use std::collections::HashMap;

@@ -1,5 +1,4 @@
-//! Ocena skutecznosci na nagraniach i eksperymenty na parametrach
-//! (port pakietu Python `wifi_sensing.evaluation`).
+//! Ocena skutecznosci na nagraniach i eksperymenty na parametrach.
 //!
 //! ```text
 //! replay_for_evaluation(sciezka, overrides, calibration, calib_recording) -> EvalReplay

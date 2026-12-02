@@ -1,6 +1,6 @@
 //! Syntetyczny generator CSI (demo bez sprzetu i testy).
 //!
-//! Model sygnalu jak w wersji Python (wifi_sensing/simulator.py): 64 podnosne =
+//! Model sygnalu jak w wersji Python: 64 podnosne =
 //! 128 wartosci int8 (pary im, re), podnosne ochronne i DC zerowe; pusty pokoj =
 //! staly profil + szum; ruch = profil modulowany sinusoida 1.3 Hz z innym
 //! przesunieciem fazy na kazdej podnosnej; bez ruchu = inny staly profil; AGC =
@@ -189,7 +189,6 @@ impl SyntheticLineStream {
         self.n
     }
 
-    /// Czy w kolejce czekaja dodatkowe linie.
     pub fn has_queued(&self) -> bool {
         !self.queue.is_empty()
     }

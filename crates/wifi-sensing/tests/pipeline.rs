@@ -1,6 +1,5 @@
 //! Testy potoku: determinizm, kolejka komend, kalibracja, obserwacje, opoznienie
-//! odbioru (port tests/test_pipeline.py) oraz sciezka na zywo z Monitor
-//! (port tests/test_live_path.py, bez udawanego portu).
+//! odbioru oraz sciezka na zywo z Monitor (bez udawanego portu).
 
 mod common;
 
@@ -403,8 +402,6 @@ fn pipeline_publishes_serial_lag() {
     normal.run(&mut VecSource::new(entries));
     assert!(!ev.lock().unwrap().iter().any(|e| e.kind() == "serial_lag"));
 }
-
-// ----------------------------------------------------------- na zywo (Monitor)
 
 fn simulator(segments: Vec<(f64, String)>, seed: u64, duration: f64, speed: f64) -> SimulatorSource {
     SimulatorSource::new(SimulatorParams {

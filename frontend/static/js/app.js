@@ -97,8 +97,6 @@ function render(ts) {
   if (more) schedule();
 }
 
-// ------------------------------------------------------------------ dane
-
 function decode(b64) {
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
@@ -156,8 +154,6 @@ function connect() {
   es.onmessage = onMessage;
   es.onerror = () => setConn("lost"); // EventSource sam ponawia połączenie
 }
-
-// ------------------------------------------------------------------ widok
 
 function view(s) {
   if (!s) {
@@ -255,8 +251,6 @@ function applyStatus() {
   setText(el.lagUnit, lagActive ? "s" : "");
   el.lag.parentElement.classList.toggle("is-warn", lagActive);
 }
-
-// -------------------------------------------------------------- sterowanie
 
 function press(node) {
   if (!node) return;

@@ -1,6 +1,5 @@
-//! Testy jednostkowe (port tests/test_filters.py, test_presence.py,
-//! test_formats.py, test_calibration_format.py, test_config.py,
-//! test_events.py, test_simulator.py).
+//! Testy jednostkowe: filtry, detektor obecnosci, formaty, plik kalibracji,
+//! konfiguracja, zdarzenia, symulator.
 
 mod common;
 
@@ -37,8 +36,6 @@ fn collect_log() -> (wifi_sensing::Log, Arc<Mutex<Vec<String>>>) {
     let l = logs.clone();
     (Arc::new(move |m: &str| l.lock().unwrap().push(m.to_string())), logs)
 }
-
-// ------------------------------------------------------------------ filtry
 
 #[test]
 fn mask_learns_dominant_length_and_active_subcarriers() {
@@ -225,8 +222,6 @@ fn filter_registry() {
     assert!(e.contains("nieznany filtr"));
 }
 
-// ------------------------------------------------------------- obecnosc
-
 #[test]
 fn robust_spread_matches_std_for_gaussian_noise() {
     let mut rng = Pcg64::seed_from_u64(0);
@@ -270,8 +265,6 @@ fn sustained_change_is_motion() {
     assert!(compute_features(&m, &profile, &std).0 > 0.05);
     assert_eq!(compute_features(&s, &profile, &std).0, 0.0);
 }
-
-// ---------------------------------------------------------------- formaty
 
 #[test]
 fn parse_csi_lines() {
@@ -366,8 +359,6 @@ fn now_and_round6() {
     assert_eq!(format!("{:.6}", formats::round6(1796149557.5366994)), "1796149557.536699");
 }
 
-// ------------------------------------------------------- plik kalibracji
-
 #[test]
 fn calibration_format_checks() {
     let cal = common::calibration_example();
@@ -401,8 +392,6 @@ fn commands_become_entries() {
     assert_eq!(data["plik"], "k.json");
     assert_eq!(formats::normalize_calibration(&data["kalibracja"]).unwrap(), cal);
 }
-
-// ----------------------------------------------------------- konfiguracja
 
 fn repo_default_toml() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../configs/default.toml")
@@ -489,8 +478,6 @@ fn metadata_config_round_trip() {
     let keys: Vec<&String> = d.as_object().unwrap().keys().collect();
     assert_eq!(keys, ["serial", "calibration", "filters", "detectors", "output", "recording", "simulator"]);
 }
-
-// --------------------------------------------------------------- zdarzenia
 
 fn state_event(prev: State, new: State, sender: &str) -> Event {
     Event::new(T, sender, EventData::StateChange {
@@ -663,8 +650,6 @@ fn trace_collects_events() {
     assert_eq!(trace.transitions, vec![(T, State::Empty, State::Motion)]);
     assert_eq!(trace.live_transitions(), vec![(5.0, "PUSTO".to_string(), "OBECNOSC_RUCH".to_string())]);
 }
-
-// --------------------------------------------------------------- symulator
 
 #[test]
 fn simulator_is_deterministic_and_shaped_like_esp32() {

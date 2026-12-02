@@ -20,7 +20,7 @@ pub fn expected(name: &str) -> Value {
 }
 
 /// Porownuje zagniezdzone struktury: float z tolerancja (gdy oczekiwany jest
-/// float), reszta dokladnie - jak tests/helpers.py assert_close.
+/// float), reszta dokladnie.
 pub fn assert_close(actual: &Value, expected: &Value, path: &str) {
     match expected {
         Value::Object(e) => {

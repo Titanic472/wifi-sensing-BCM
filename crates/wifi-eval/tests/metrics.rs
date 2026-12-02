@@ -1,5 +1,4 @@
-//! Metryki oceny na recznie zrobionych przebiegach (Trace bez potoku);
-//! port tests/test_evaluation_metrics.py.
+//! Metryki oceny na recznie zrobionych przebiegach (Trace bez potoku).
 
 use wifi_eval::metrics::label_index;
 use wifi_eval::{count_trace, merge_counts, summarize, Counts};

@@ -46,7 +46,6 @@ pub struct Counts {
 }
 
 impl Counts {
-    /// Puste liczniki (Python empty_counts).
     pub fn empty() -> Counts {
         Counts::default()
     }

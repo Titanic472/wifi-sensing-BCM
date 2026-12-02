@@ -1,5 +1,4 @@
-//! Polecenia evaluate i experiment na nagraniach wzorcowych;
-//! port tests/test_evaluation_cli.py.
+//! Polecenia evaluate i experiment na nagraniach wzorcowych.
 
 mod common;
 
@@ -194,8 +193,6 @@ fn evaluate_missing_file_reports_error() {
     assert_eq!(code, 1);
     assert!(text.contains("Nie znaleziono nagran"));
 }
-
-// ------------------------------------------------------------- experiment
 
 #[test]
 fn experiment_grid_2x1_outputs() {

@@ -162,7 +162,6 @@ impl Monitor {
         Ok(())
     }
 
-    /// Plik biezacego nagrania.
     pub fn recording_path(&self) -> Option<PathBuf> {
         self.recorder.as_ref().map(|r| r.path())
     }
@@ -331,7 +330,6 @@ pub fn run_monitor(
     }
 }
 
-/// Wynik odtworzenia nagrania.
 pub struct ReplayResult {
     pub trace: Trace,
     pub config: Config,

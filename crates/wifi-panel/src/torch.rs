@@ -1,4 +1,4 @@
-//! Latarka telefonu z Androidem (zamiennik phone_torch.py).
+//! Latarka telefonu z Androidem.
 //!
 //! Telefon otwiera w Chrome strone `torch.html` serwowana stad, a strona
 //! wlacza i gasi latarke, gdy zmienia sie stan tutaj. Zmiany ida do strony

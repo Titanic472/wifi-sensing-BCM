@@ -114,7 +114,7 @@ pub fn run_panel(
     }
 }
 
-/// Czesc "try" z cli.py: Some(kod) = wczesny koniec z bledem.
+/// Some(kod) = wczesny koniec z bledem.
 fn run_inner(
     cfg: &Config,
     monitor: &mut Monitor,

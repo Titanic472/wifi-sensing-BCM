@@ -1,5 +1,4 @@
-//! Latarka telefonu: serwer (port phone_torch.py) i sterowanie detektorem
-//! (port frontend/tests/test_torch_sync.py).
+//! Latarka telefonu: serwer i sterowanie detektorem.
 
 mod common;
 

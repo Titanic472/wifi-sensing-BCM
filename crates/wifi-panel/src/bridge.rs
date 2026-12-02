@@ -81,7 +81,7 @@ fn num(value: Option<f64>, digits: usize) -> Value {
     }
 }
 
-/// Liczba do tekstu logu ("?" zamiast braku), jak `_fmt` w bridge.py.
+/// Liczba do tekstu logu ("?" zamiast braku).
 fn fmt(value: Option<f64>, digits: usize) -> String {
     match value {
         Some(v) if v.is_finite() => format!("{:.*}", digits, py_round(v, digits)),
@@ -266,8 +266,6 @@ impl Bridge {
         self
     }
 
-    // ------------------------------------------------ watek przetwarzania
-
     /// Obserwator ramek potoku: tylko dopisanie do bufora.
     pub fn observe(&self, obs: &Observation) {
         let info = obs.detectors.get(&self.detector);
@@ -306,8 +304,6 @@ impl Bridge {
             b.events.pop_front();
         }
     }
-
-    // ------------------------------------------------------ watek nadawcy
 
     /// Pelny stan dla nowego klienta: ostatnie `window_s` s ramek i ostatnie zdarzenia.
     pub fn init_message(&self) -> Value {

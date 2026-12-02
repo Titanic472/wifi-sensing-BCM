@@ -16,8 +16,6 @@ pub const RECORDING: &str = "recording";
 /// Nazwa detektora obecnosci (nadawca jego zdarzen).
 pub const PRESENCE: &str = "presence";
 
-// ------------------------------------------------------------------ stany
-
 /// Stany detektora obecnosci. Wartosci tekstowe sa zapisane w nagraniach
 /// (etykiety, znaczniki STAN), wiec nie wolno ich zmieniac.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -92,8 +90,6 @@ pub fn label_keys_json() -> Value {
     Value::Object(map)
 }
 
-// ------------------------------------------------------------------ wpisy
-
 /// Typ wpisu w nagraniu i w strumieniu wejsciowym potoku.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EntryKind {
@@ -142,8 +138,6 @@ impl Entry {
     }
 }
 
-// ------------------------------------------------------------------ ramki
-
 /// Jeden pakiet CSI.
 ///
 /// `amplitudes` i `blocks` zmieniaja filtry (maska podnosnych, normalizacja);
@@ -178,7 +172,6 @@ impl Frame {
         }
     }
 
-    /// Kopia z nowymi amplitudami (i opcjonalnie nowymi blokami).
     pub fn with_amplitudes(&self, amplitudes: Vec<f64>, blocks: Option<Vec<usize>>) -> Frame {
         Frame {
             time: self.time,
@@ -193,8 +186,6 @@ impl Frame {
         }
     }
 }
-
-// ------------------------------------------------------------- kalibracja
 
 /// Plik kalibracji (JSON):
 /// `{"format": "wifi-sensing-kalibracja", "version": 3, "created": "...",
@@ -233,8 +224,6 @@ pub struct CalibrationContext {
     /// ile ramek potrzebuja detektory (sprawdza filtr wybierajacy ramki)
     pub min_frames: usize,
 }
-
-// --------------------------------------------------------------- zdarzenia
 
 /// Zdarzenie z potoku, filtra albo detektora.
 ///
@@ -341,8 +330,6 @@ impl Event {
     }
 }
 
-// ---------------------------------------------------------------- komendy
-
 /// Komenda z panelu (albo z programu) wykonywana przez watek potoku.
 /// Komendy trafiaja do nagrania (LABEL albo MARK), wiec odtworzenie widzi je
 /// w tej samej kolejnosci.
@@ -377,8 +364,6 @@ pub fn handle_key(sink: &dyn CommandSink, key: &str) -> bool {
         None => false,
     }
 }
-
-// ------------------------------------------------------------ obserwacje
 
 /// Biezacy stan detektora (bez historii).
 #[derive(Clone, Copy, Debug, PartialEq)]

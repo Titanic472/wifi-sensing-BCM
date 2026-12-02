@@ -23,7 +23,6 @@ pub const INVALID_FIRST_SUBCARRIERS: usize = 2;
 /// Nazwy filtrow w rejestrze (klucze [filters] chain).
 pub const FILTER_NAMES: [&str; 2] = ["subcarrier_mask", "agc_normalization"];
 
-/// Interfejs filtra.
 pub trait Filter: Send {
     fn name(&self) -> &'static str;
     /// Parametry z konfiguracji (zapisywane w nagraniu i wynikach).

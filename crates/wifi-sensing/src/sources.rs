@@ -280,7 +280,6 @@ impl Source for RecordingSource {
     }
 }
 
-/// Parametry symulatora.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SimulatorParams {
     pub scenario: Vec<(f64, String)>,
@@ -347,7 +346,6 @@ impl SimulatorSource {
         })
     }
 
-    /// Czy etykiety ze scenariusza sa wpisywane automatycznie.
     pub fn auto_labels(&self) -> bool {
         self.labels
     }

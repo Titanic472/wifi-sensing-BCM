@@ -270,8 +270,6 @@ fn main() -> ExitCode {
     ExitCode::from(code.clamp(0, 255) as u8)
 }
 
-// ---------------------------------------------------------------- konfiguracja
-
 /// Konfiguracja z plikow + nadpisania z opcji (None = nie nadpisuj).
 fn config_from_args(common: &CommonArgs, extra: Vec<(&'static str, Option<Value>)>) -> Result<Config, ConfigError> {
     let str_value = |v: &Option<String>| v.as_ref().map(|s| json!(s));
@@ -339,8 +337,6 @@ fn run_live(cfg: Config, source: Box<dyn Source>, common: &CommonArgs, panel: &P
     };
     wifi_panel::run_panel(cfg, source, options, log, interrupted)
 }
-
-// ---------------------------------------------------------------- polecenia
 
 fn run_monitor_command(args: MonitorArgs) -> i32 {
     let extra = vec![

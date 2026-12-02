@@ -21,7 +21,6 @@ pub const EVALUATE_OVERRIDES: [(&str, &str); 4] = [
     ("percentile", "detectors.presence.percentile"),
 ];
 
-/// Argumenty polecenia evaluate.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EvaluateArgs {
     /// pliki nagran albo wzorce (np. "nagrania/*.tsv")
@@ -78,7 +77,6 @@ impl EvaluateArgs {
     }
 }
 
-/// Argumenty polecenia experiment.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExperimentArgs {
     pub recordings: Vec<String>,

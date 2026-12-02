@@ -96,8 +96,6 @@ pub fn sanitize(text: &str) -> String {
     text.replace(['\t', '\r', '\n'], " ")
 }
 
-// ------------------------------------------------------------ JSON jak w Pythonie
-
 /// Formatowanie JSON z separatorami jak `json.dumps` w Pythonie (", " i ": ").
 struct PythonFormatter;
 
@@ -133,8 +131,6 @@ pub fn to_python_json(value: &impl serde::Serialize) -> String {
     String::from_utf8(out).unwrap_or_default()
 }
 
-// ---------------------------------------------------------------- znaczniki
-
 /// "NAZWA" albo "NAZWA {json}".
 pub fn format_mark(name: &str, data: Option<&Value>) -> String {
     match data {
@@ -166,8 +162,6 @@ pub fn entry_for_command(command: &Command, t: f64) -> Entry {
         }
     }
 }
-
-// ---------------------------------------------------------------- nagrania
 
 struct WriterInner {
     file: Option<BufWriter<File>>,
@@ -299,8 +293,6 @@ pub fn read_recording(path: &Path) -> Result<(Map<String, Value>, Vec<Entry>), S
     Ok((metadata, entries))
 }
 
-// --------------------------------------------------------------- kalibracje
-
 /// Sprawdza slownik kalibracji (format, sekcje, wersja) i zwraca go jako typ.
 pub fn normalize_calibration(data: &Value) -> Result<CalibrationFile, String> {
     let unknown = || "nieznany format kalibracji".to_string();
@@ -368,8 +360,6 @@ pub fn write_calibration(path: &Path, data: &CalibrationFile) -> std::io::Result
     Ok(path.to_path_buf())
 }
 
-// ------------------------------------------------------------------- czas
-
 /// Czas lokalny dla znacznika (s od 1970), mikrosekundy zaokraglone jak w
 /// Pythonie `datetime.fromtimestamp` (do parzystej).
 pub fn local_datetime(t: f64) -> chrono::DateTime<chrono::Local> {
@@ -401,7 +391,6 @@ pub fn iso_from_timestamp(t: f64) -> String {
     isoformat(&local_datetime(t))
 }
 
-/// Biezacy czas lokalny w formacie ISO.
 pub fn iso_now() -> String {
     isoformat(&chrono::Local::now())
 }

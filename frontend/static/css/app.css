@@ -57,7 +57,7 @@ h1, h2, p { margin: 0; }
 button { font: inherit; color: inherit; }
 kbd, code { font-family: var(--mono); }
 
-/* ------------------------------------------------------------------ tło */
+/* tło */
 
 .backdrop {
   position: fixed;
@@ -117,7 +117,7 @@ body[data-tone="motion"] .tone-motion,
 body[data-tone="static"] .tone-static,
 body[data-tone="calib"]  .tone-calib { opacity: 1; }
 
-/* ---------------------------------------------------------------- szkło */
+/* szkło */
 
 .glass {
   position: relative;
@@ -168,7 +168,7 @@ body[data-tone="calib"]  .tone-calib { opacity: 1; }
   .glass { background: linear-gradient(180deg, rgba(30, 34, 54, 0.92), rgba(16, 18, 32, 0.94)); }
 }
 
-/* --------------------------------------------------------------- układ */
+/* układ */
 
 .app {
   display: grid;
@@ -201,7 +201,7 @@ body[data-tone="calib"]  .tone-calib { opacity: 1; }
   .app { height: 100dvh; }
 }
 
-/* ------------------------------------------------------------- górny pasek */
+/* górny pasek */
 
 .topbar {
   display: flex;
@@ -257,7 +257,7 @@ body[data-tone="calib"]  .tone-calib { opacity: 1; }
 
 @keyframes blink { 50% { opacity: 0.25; } }
 
-/* ------------------------------------------------------------------ stan */
+/* stan */
 
 .hero {
   display: grid;
@@ -379,7 +379,7 @@ body[data-tone="calib"] .orb-ring { animation: pulse 2.4s var(--ease) infinite; 
 }
 .meter-note { font-size: 12px; color: var(--text-3); }
 
-/* ---------------------------------------------------------------- karty */
+/* karty */
 
 .card {
   display: flex;
@@ -433,7 +433,7 @@ body[data-tone="calib"] .orb-ring { animation: pulse 2.4s var(--ease) infinite; 
 }
 .overlay[hidden] { display: none; }
 
-/* ------------------------------------------------------------ sterowanie */
+/* sterowanie */
 
 .controls { display: flex; flex-direction: column; gap: 16px; padding: 18px; }
 
@@ -542,7 +542,7 @@ kbd {
 .hint[hidden] { display: none; }
 .hint code { font-size: 11px; color: var(--text-2); }
 
-/* ------------------------------------------------------------ telemetria */
+/* telemetria */
 
 .telemetry {
   display: grid;
@@ -571,7 +571,7 @@ kbd {
 .telemetry .stat:nth-child(-n + 2) { border-bottom: 1px solid var(--line); border-radius: 0; }
 .stat.is-warn b { color: var(--c-static); }
 
-/* ------------------------------------------------------------------ log */
+/* log */
 
 .log {
   flex: 1;
@@ -631,7 +631,7 @@ kbd {
 .log-list:not(.show-device) .lv-device { display: none; }
 .log-empty { padding: 10px 8px; font-size: 13px; color: var(--text-3); }
 
-/* -------------------------------------------------------------- focus */
+/* focus */
 
 :focus { outline: none; }
 :focus-visible {
@@ -640,7 +640,7 @@ kbd {
 }
 .segmented button:focus-visible { outline-offset: -2px; }
 
-/* --------------------------------------------------------- responsywność */
+/* responsywność */
 
 @media (max-width: 1280px) {
   .hero { grid-template-columns: auto minmax(0, 1fr); }
@@ -695,7 +695,7 @@ kbd {
   .stat b { font-size: 20px; }
 }
 
-/* ----------------------------------------------------- preferencje systemu */
+/* preferencje systemu */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

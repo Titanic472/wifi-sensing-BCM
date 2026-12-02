@@ -4,7 +4,7 @@
 //! GET  /            -> frontend/static/index.html
 //! GET  /static/...  -> pliki frontendu
 //! GET  /stream      -> Server-Sent Events: najpierw "init", potem przyrosty "tick"
-//! POST /api/key     -> {"key": "k" | "0" | "1" | "2"}, jak klawisze w starym oknie wykresow
+//! POST /api/key     -> {"key": "k" | "0" | "1" | "2"}
 //! ```
 
 use std::collections::VecDeque;
@@ -42,7 +42,7 @@ pub const CLIENT_QUEUE: usize = 64;
 pub const MAX_BODY: usize = 1024;
 pub const RATE_HZ: f64 = 15.0;
 
-/// Typ MIME po rozszerzeniu (jak CONTENT_TYPES w server.py).
+/// Typ MIME po rozszerzeniu.
 pub fn content_type(path: &str) -> &'static str {
     let ext = path.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
     match ext.as_str() {
@@ -61,8 +61,6 @@ pub fn content_type(path: &str) -> &'static str {
 pub fn encode(message: &Value) -> String {
     serde_json::to_string(message).unwrap_or_else(|_| "{}".to_string())
 }
-
-// ------------------------------------------------------------------ Hub
 
 /// Kolejka wiadomosci jednego klienta SSE (ograniczona przez Hub).
 pub struct ClientQueue {
@@ -180,8 +178,6 @@ impl Drop for ClientGuard {
         self.hub.unregister(&self.queue);
     }
 }
-
-// --------------------------------------------------------------- serwer
 
 #[derive(Clone)]
 struct AppState {

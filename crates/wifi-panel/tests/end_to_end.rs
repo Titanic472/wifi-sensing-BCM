@@ -1,5 +1,4 @@
 //! Symulator -> Monitor (backend) -> most panelu, latarka i caly run_panel.
-//! Port frontend/tests/test_end_to_end.py i testu symulatora z test_torch_sync.py.
 
 mod common;
 
@@ -119,7 +118,6 @@ fn simulator_through_monitor_drives_torch() {
     let mut monitor = Monitor::new(config("torch"), source, null_log(), true).unwrap();
     let torch = Arc::new(FakeTorch::default());
     let mut sync = TorchSync::new(torch.clone() as Arc<dyn TorchControl>, OFF_DELAY_S, null_log());
-    // (czas, stan detektora, latarka) po kazdej ramce
     let timeline: Arc<Mutex<Timeline>> = Arc::default();
     {
         let timeline = timeline.clone();

@@ -154,7 +154,6 @@ impl Default for Config {
     }
 }
 
-/// Rodzaj elementu w konfiguracji.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ComponentKind {
     Filters,
@@ -223,8 +222,6 @@ impl Config {
         params.get(name).cloned().unwrap_or_default()
     }
 }
-
-// ------------------------------------------------------------ scalanie
 
 fn err(msg: impl Into<String>) -> ConfigError {
     ConfigError(msg.into())
@@ -424,13 +421,11 @@ fn toml_to_json(v: toml::Value) -> Value {
     }
 }
 
-/// Tekst TOML -> obiekt JSON.
 pub fn parse_toml(text: &str) -> Result<Value, String> {
     let table: toml::Table = text.parse().map_err(|e: toml::de::Error| e.to_string())?;
     Ok(toml_to_json(toml::Value::Table(table)))
 }
 
-/// Plik TOML -> obiekt JSON.
 pub fn read_toml(path: &Path) -> Result<Value, ConfigError> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| err(format!("nie mozna odczytac {}: {e}", path.display())))?;

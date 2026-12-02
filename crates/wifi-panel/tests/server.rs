@@ -1,5 +1,4 @@
 //! Testy serwera panelu: pliki, komendy i strumien SSE (port 0, bez przegladarki).
-//! Port frontend/tests/test_server.py.
 
 mod common;
 

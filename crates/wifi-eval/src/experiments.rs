@@ -159,8 +159,6 @@ pub fn run_experiment(
     Ok(rows)
 }
 
-// ---------------------------------------------------------------- formaty
-
 fn cell(key: &str, row: &ExperimentRow) -> String {
     let v = row.value(key);
     if v.is_null() {

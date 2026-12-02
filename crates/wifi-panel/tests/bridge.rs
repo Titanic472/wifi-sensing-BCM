@@ -1,4 +1,4 @@
-//! Testy mostu potok -> przegladarka (bez serwera), port frontend/tests/test_bridge.py.
+//! Testy mostu potok -> przegladarka (bez serwera).
 
 mod common;
 
@@ -31,7 +31,7 @@ fn updates_are_incremental_without_gaps_or_duplicates() {
     assert_eq!(seqs(&first["frames"]), vec![1, 2, 3, 4, 5]);
     assert!(first.get("status").is_some());
 
-    assert!(bridge.next_update().is_none()); // nic nowego
+    assert!(bridge.next_update().is_none());
 
     for i in 5..8 {
         bridge.observe(&obs(100.0 + i as f64 * 0.1));

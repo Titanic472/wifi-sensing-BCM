@@ -1,8 +1,6 @@
 //! Panel webowy (styl liquid glass) i latarka telefonu dla wifi-sensing.
 //!
-//! Zamiennik pakietu Python `frontend/` i `phone_torch.py`. Protokol HTTP/SSE
-//! jest taki sam jak w wersji Python, wiec strona w `frontend/static/` i
-//! `torch.html` dzialaja bez zmian:
+//! Strona w `frontend/static/` i `torch.html` korzystaja z protokolu HTTP/SSE:
 //!
 //! - panel (domyslnie 127.0.0.1:8080): `GET /`, `GET /static/...`, `GET /stream`
 //!   (SSE: najpierw "init", potem przyrosty "tick"), `POST /api/key`,

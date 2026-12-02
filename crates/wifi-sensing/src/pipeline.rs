@@ -35,12 +35,11 @@ pub const LAG_WARNING_S: f64 = 1.0;
 /// Co tyle sekund powtarzamy ostrzezenie, dopoki trwa.
 pub const LAG_REPEAT_S: f64 = 10.0;
 
-/// Pilnuje, czy program nadaza za odbiornikiem (patrz pipeline.py ReceiveLag).
+/// Pilnuje, czy program nadaza za odbiornikiem.
 #[derive(Clone, Debug)]
 pub struct ReceiveLag {
     pub warning_s: f64,
     pub repeat_s: f64,
-    /// biezace opoznienie
     pub lag_s: f64,
     /// najwieksze od poczatku przebiegu
     pub max_lag_s: f64,
@@ -133,7 +132,6 @@ pub type Observer = Box<dyn FnMut(&Observation) + Send>;
 /// Kontekst oraz sekcje filtrow i detektorow pliku kalibracji.
 type CalibrationSections = (CalibrationContext, Map<String, Value>, Map<String, Value>);
 
-/// Trwajaca kalibracja.
 struct CalibrationRun {
     started: f64,
     collect_from: f64,
@@ -182,7 +180,6 @@ pub struct Pipeline {
     pub lag: ReceiveLag,
     pub recent_frames: VecDeque<Frame>,
     pub calibrated: bool,
-    /// biezaca kalibracja
     pub calibration: Option<CalibrationFile>,
     pub source_id: String,
     source_arc: Arc<str>,
@@ -242,7 +239,6 @@ impl Pipeline {
         self.detectors.iter().find(|d| d.name() == name).map(|d| d.as_ref())
     }
 
-    /// Biezacy czas zrodla.
     pub fn clock(&self) -> f64 {
         self.shared.clock()
     }
@@ -316,8 +312,6 @@ impl Pipeline {
     fn publish(&mut self, event: Event) {
         publish_to(&mut self.bus, &self.recent_frames, self.label.as_deref(), event);
     }
-
-    // ------------------------------------------------------------- wpisy
 
     fn handle_raw(&mut self, entry: &Entry) {
         let line = entry.payload.trim();
@@ -428,8 +422,6 @@ impl Pipeline {
             }
         }
     }
-
-    // --------------------------------------------------------- kalibracja
 
     fn start_calibration(&mut self, t: f64) {
         let delay = self.options.calibration_delay_s;
@@ -636,8 +628,6 @@ impl Pipeline {
         }
         summary
     }
-
-    // ------------------------------------------------------------ migawka
 
     fn build_snapshot(&self) -> Snapshot {
         let detectors = self

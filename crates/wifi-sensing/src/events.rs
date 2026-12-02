@@ -89,8 +89,6 @@ impl EventBus {
     }
 }
 
-// ------------------------------------------------------------ pomocnicze
-
 /// Godzina zdarzenia (czas lokalny), np. "14:03:12".
 pub fn clock_text(t: f64) -> String {
     formats::local_datetime(t).format("%H:%M:%S").to_string()
@@ -126,9 +124,6 @@ fn console_tag(sender: &str) -> String {
 /// Wspolne miejsce na nagrywanie (ustawiane po subskrypcji, np. przez Monitor::start_recording).
 pub type RecorderSlot = Arc<Mutex<Option<Arc<RecordingWriter>>>>;
 
-// --------------------------------------------------------------- odbiorcy
-
-/// Komunikaty w konsoli.
 pub struct ConsoleSink {
     log: Log,
 }
@@ -424,8 +419,6 @@ impl Sink for RecordingMarkSink {
     }
 }
 
-// ------------------------------------------------------------------ Trace
-
 /// Jedna obserwacja w przebiegu (po kazdej ramce CSI).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sample {
@@ -452,7 +445,6 @@ pub struct Trace {
     pub calibration_intervals: Vec<(f64, f64)>,
     /// slowniki kalibracji (format pliku kalibracji)
     pub calibrations: Vec<CalibrationFile>,
-    /// opisy bledow kalibracji
     pub calibration_errors: Vec<String>,
     /// (t, nazwa, dane) - znaczniki wyjsciowe z odtwarzanego nagrania
     pub recorded_marks: Vec<(f64, String, Option<Value>)>,

@@ -12,7 +12,6 @@ use crate::model::{CalibrationContext, DetectorSnapshot, Event, Frame};
 /// Nazwy detektorow w rejestrze (klucze [detectors] enabled).
 pub const DETECTOR_NAMES: [&str; 1] = ["presence"];
 
-/// Interfejs detektora.
 pub trait Detector: Send {
     fn name(&self) -> &'static str;
     /// false = detektor nie wymaga kalibracji: potok daje mu surowe ramki (przed
